@@ -1,0 +1,134 @@
+:root {
+    --basic: #171a22;
+    --details: #d6b77a;
+    --bg: #f4f1ea;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Landing page */
+.landing {
+    min-height: 100vh;
+    /* fallback */
+    min-height: 100dvh;
+    /* real visible height on phones (ignores browser bars) */
+    background: var(--bg);
+    opacity: 0;
+    transition: opacity .5s ease;
+}
+
+.landing.is-visible {
+    opacity: 1;
+}
+
+/* Content column: full width on phones, centered if opened on a larger screen */
+.landing__inner {
+    max-width: 480px;
+    margin: 0 auto;
+    padding:
+        calc(var(--safe-top) + 24px) calc(var(--safe-right) + 24px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 24px);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: auto;
+    background-color: #171a22;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px;
+}
+
+.brand__mark {
+    height: 34px;
+    width: auto;
+}
+
+.brand__name {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: .01em;
+    color: var(--details);
+}
+
+.seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface);
+    border-radius: 999px;
+    /*remove*/
+    color: var(--details);
+}
+
+.seg--lang {
+    width: auto;
+}
+
+.seg--method {
+    margin-top: 24px;
+}
+
+/* Loading screen */
+.loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--basic);
+    transition: opacity .5s ease, visibility .5s;
+}
+
+.loader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.loader__logo {
+    width: 150px;
+    max-width: 60vw;
+    height: auto;
+    animation: logo-in .8s ease both;
+}
+
+@keyframes logo-in {
+    from {
+        opacity: 0;
+        transform: scale(.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loader__logo {
+        animation: none;
+    }
+
+    .loader,
+    .landing {
+        transition: none;
+    }
+}
