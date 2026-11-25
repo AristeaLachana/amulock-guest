@@ -23,14 +23,34 @@
                     <img src="icons/logo-mark.png" alt="" class="brand__mark">
                     <span class="brand__name">Amulock</span>
                 </div>
-                <div class="seg seg--lang">
-                    lang
+                <div class="seg seg--lang" role="group" aria-label="Language">
+                    <button type="button" class="seg__btn" data-lang="el" aria-pressed="false">ΕΛ</button>
+                    <button type="button" class="seg__btn is-active" data-lang="en" aria-pressed="true">EN</button>
                 </div>
             </header>
+            <div class="form-container">
+                <form id="submit-form" class="form" novalidate>
+                    <!-- novalidate turns off browser's error bubbles, so we show our own message in the form -->
+                    <h2 data-i18n="title">Μην ξεχνάς τίποτα πίσω!</h2>
+                    <p data-i18n="lead">Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.</p>
+
+                    <div class="seg seg--method" role="group" aria-label="Contact Method">
+                        <button type="button" class="seg__btn is-active" data-method="mobile" aria-pressed="true"
+                            data-i18n="mobile" placeholder="Ο αριθμός κινητού σου...">Κινητό</button>
+                        <button type="button" class="seg__btn" data-method="email" aria-pressed="false"
+                            data-i18n="email">Email</button>
+                    </div>
+                    <input class="input-form" type="tel" id="info" name="info" inputmode="tel" autocomplete="tel">
+                    <p class="form-error" id="form-error" role="alert"></p>
+                    <button class="submit-btn" id="submit-btn" type="submit" data-i18n="submit">Υποβολή</button>
+                </form>
+            </div>
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <script src="scripts/loader.js"></script>
+    <script src="scripts/dictionary.js"></script>
+    <script src="scripts/app.js"></script>
 </body>
 
 </html>

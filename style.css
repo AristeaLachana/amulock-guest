@@ -1,9 +1,17 @@
+/* ---------- Variables ---------- */
 :root {
     --basic: #171a22;
     --details: #d6b77a;
     --bg: #f4f1ea;
+    --surface: #232733;
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
 }
 
+/* ---------- Base ---------- */
 *,
 *::before,
 *::after {
@@ -13,16 +21,25 @@
 html,
 body {
     margin: 0;
-    height: 100%;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--basic);
+    font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
 }
 
-/* Landing page */
+button,
+input {
+    font: inherit;
+}
+
+/* ---------- Landing page ---------- */
 .landing {
     min-height: 100vh;
     /* fallback */
     min-height: 100dvh;
-    /* real visible height on phones (ignores browser bars) */
+    /* real visible height on phones */
     background: var(--bg);
     opacity: 0;
     transition: opacity .5s ease;
@@ -32,62 +49,145 @@ body {
     opacity: 1;
 }
 
-/* Content column: full width on phones, centered if opened on a larger screen */
+/* Content column: full width on phones, centered on larger screens */
 .landing__inner {
     max-width: 480px;
     margin: 0 auto;
-    padding:
-        calc(var(--safe-top) + 24px) calc(var(--safe-right) + 24px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 24px);
+    padding: 24px calc(var(--safe-right) + 24px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 24px);
 }
 
+/* ---------- Header ---------- */
 .header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin: auto;
-    background-color: #171a22;
+    justify-content: space-around;
+    gap: 3vw;
+    padding: calc(var(--safe-top) + 10px) 4vw 10px;
+    background: var(--basic);
+    user-select: none;
 }
 
 .brand {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin: 10px;
+    gap: 2.5vw;
 }
 
 .brand__mark {
-    height: 34px;
+    height: clamp(24px, 9vw, 34px);
     width: auto;
 }
 
 .brand__name {
-    font-size: 1.2rem;
+    font-size: clamp(1rem, 5vw, 1.2rem);
     font-weight: 800;
     letter-spacing: .01em;
     color: var(--details);
 }
 
-.seg {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 4px;
-    padding: 4px;
-    background: var(--surface);
+/* ---------- Toggle (language, phone/email) ---------- */
+.seg__btn {
+    border: 0;
     border-radius: 999px;
-    /*remove*/
+    padding: 8px 14px;
+    background: transparent;
+    color: rgba(244, 241, 234, .65);
+    /* dimmed = not selected */
+    font-weight: 700;
+    font-size: .8rem;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+
+.seg__btn:hover {
+    background: rgba(214, 183, 122, .15);
     color: var(--details);
 }
 
-.seg--lang {
-    width: auto;
+.seg__btn.is-active {
+    background: var(--details);
+    color: var(--basic);
 }
 
-.seg--method {
+.form .seg--method {
     margin-top: 24px;
+    background: var(--basic);
+    border-radius: 20px;
+    max-width: 155px;
 }
 
-/* Loading screen */
+.form .seg--method .seg__btn {
+    padding: 10px 16px;
+    font-size: .9rem;
+}
+
+/* ------------------ form ------------------- */
+.form-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.form {
+    background-color: var(--surface);
+    color: white;
+    border-radius: 15px;
+    margin: 24px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 500px;
+    user-select: none;
+}
+
+.form h1,
+.form h2 {
+    margin: 0;
+    font-size: clamp(1.2rem, 7vw, 1.3rem);
+    /* shrinks on small screens */
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    /* a very long word wraps instead of sticking out */
+}
+
+.form p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.submit-btn {
+    background-color: var(--details);
+    border-radius: 10px;
+    padding: 12px 10px;
+    width: 100%;
+    border: 0;
+    color: var(--basic);
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+}
+
+.input-form {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 0;
+    font-size: 16px;
+    /* below 16px, iPhones zoom the page when you tap the field */
+}
+
+.input-form:focus {
+    outline: none;
+    border-color: var(--details);
+}
+
+.form-error {
+    min-height: 1.2em;
+    color: #ff9b8a;
+    font-size: .85rem;
+}
+
+/* ---------- Loading screen ---------- */
 .loader {
     position: fixed;
     inset: 0;
@@ -96,6 +196,7 @@ body {
     place-items: center;
     background: var(--basic);
     transition: opacity .5s ease, visibility .5s;
+    user-select: none;
 }
 
 .loader.is-hidden {
@@ -122,13 +223,15 @@ body {
     }
 }
 
+/* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     .loader__logo {
         animation: none;
     }
 
     .loader,
-    .landing {
+    .landing,
+    .seg__btn {
         transition: none;
     }
 }
