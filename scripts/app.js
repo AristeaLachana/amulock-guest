@@ -4,7 +4,7 @@ const errorEl = document.getElementById("form-error");
 const methodBtns = document.querySelectorAll("[data-method]");
 const langBtns = document.querySelectorAll("[data-lang]");
 
-let method = "mobile";
+let method = "phone";
 let lang = getStartLanguage();
 
 // Which language to start with: saved choice, else the phone's language, else English
@@ -30,7 +30,7 @@ function applyLanguage() {
         el.textContent = t(el.dataset.i18n);
     });
 
-    input.placeholder = method === "mobile" ? t("placeholderMobile") : t("placeholderEmail");
+    input.placeholder = method === "phone" ? t("placeholderMobile") : t("placeholderEmail");
 
     // Highlight the active language button
     langBtns.forEach((b) => {
@@ -66,11 +66,11 @@ methodBtns.forEach((btn) => {
             b.setAttribute("aria-pressed", active);
         });
 
-        const isMobile = method === "mobile";
-        input.type = isMobile ? "tel" : "email";
-        input.inputMode = isMobile ? "tel" : "email";
-        input.autocomplete = isMobile ? "tel" : "email";
-        input.placeholder = isMobile ? t("placeholderMobile") : t("placeholderEmail");
+        const isPhone = method === "phone";
+        input.type = isPhone ? "tel" : "email";
+        input.inputMode = isPhone ? "tel" : "email";
+        input.autocomplete = isPhone ? "tel" : "email";
+        input.placeholder = isPhone ? t("placeholderMobile") : t("placeholderEmail");
 
         input.value = "";
         errorEl.textContent = "";
@@ -80,7 +80,7 @@ methodBtns.forEach((btn) => {
 
 // ---------- Mobile: only allow digits and + ( ) - space ----------
 input.addEventListener("input", () => {
-    if (method === "mobile") {
+    if (method === "phone") {
         input.value = input.value.replace(/[^\d+\s()-]/g, "");
     }
     errorEl.textContent = "";
@@ -88,7 +88,7 @@ input.addEventListener("input", () => {
 
 // ---------- Validation ----------
 function isValid(value) {
-    if (method === "mobile") {
+    if (method === "phone") {
         const digits = value.replace(/\D/g, "");
         return digits.length >= 10 && digits.length <= 15;
     }
@@ -96,22 +96,29 @@ function isValid(value) {
 }
 
 // ---------- Submit ----------
-form.addEventListener("submit", (e) => {
+form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const value = input.value.trim();
 
     if (!isValid(value)) {
-        errorEl.textContent = method === "mobile"
+        errorEl.textContent = method === "phone"
             ? t("errorMobile")
             : t("errorEmail");
         input.focus();
         return;
     }
 
-    // !!!!!!!!!!!!!!!!!!!!!!!! TODO: send `value` to your backend here!!!!!!!!!!!!!!!!!!!!
+    const submitBtn = document.getElementById("submit-btn");
+    submitBtn.disabled = true;   // stops double clicks while waiting
 
-    form.reset();
-    window.location.href = "pages/test.html";
+    try {
+        await sendContact(method, value, "v_MU8HULy0KgbZ9XlCzz8mqQ");
+        window.location.href = "pages/test.html";
+      } catch (err) {
+        console.error("Submit failed:", err);   // shows the real reason in the Console
+        errorEl.textContent = t("errorServer");
+        submitBtn.disabled = false;
+    }
 });
 
 // ---------- Start ----------

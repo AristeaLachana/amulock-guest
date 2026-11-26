@@ -10,6 +10,7 @@ const TEXT = {
         submit: "Submit",
         errorMobile: "Please enter a valid mobile number.",
         errorEmail: "Please enter a valid email address.",
+        errorServer: "Something went wrong. Please try again.",
     },
     el: {
         title: "Μην ξεχνάς τίποτα πίσω!",
@@ -21,5 +22,6 @@ const TEXT = {
         submit: "Υποβολή",
         errorMobile: "Συμπλήρωσε έναν έγκυρο αριθμό κινητού.",
         errorEmail: "Συμπλήρωσε μια έγκυρη διεύθυνση email.",
+        errorServer: "Κάτι πήγε στραβά. Δοκίμασε ξανά.",
     },
 };
