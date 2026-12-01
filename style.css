@@ -156,6 +156,12 @@ input {
     overflow-wrap: anywhere;
 }
 
+.form p:empty,
+.form h2:empty,
+.form div:empty {
+    display: none;
+}
+
 .submit-btn {
     background-color: var(--details);
     border-radius: 10px;
