@@ -3,6 +3,7 @@ const input = document.getElementById("info");
 const errorEl = document.getElementById("form-error");
 const methodBtns = document.querySelectorAll("[data-method]");
 const langBtns = document.querySelectorAll("[data-lang]");
+const qr = document.getElementById("qrcode");
 
 let method = "phone";
 let lang = getStartLanguage();
@@ -95,6 +96,22 @@ function isValid(value) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
 }
 
+function generateQR(guestToken) {
+    // const url = `https://guest.amulock.com/counter/${COUNTER_TOKEN}`; // ----------- !!!!!!!!!!! CHANGE !!!!!!!!!!! -----------
+
+    // Clear previous QR code
+    qr.innerHTML = '';
+
+    new QRCode(qr, {
+    text: guestToken,
+    width: 128,
+    height: 128,
+    colorDark: "#000000",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+}
+
 // ---------- Submit ----------
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -109,11 +126,13 @@ form.addEventListener("submit", async (e) => {
     }
 
     const submitBtn = document.getElementById("submit-btn");
-    submitBtn.disabled = true;   // stops double clicks while waiting
+   // submitBtn.disabled = true;   // stops double clicks while waiting
 
     try {
-        await sendContact(method, value, "v_MU8HULy0KgbZ9XlCzz8mqQ");
-        window.location.href = "pages/test.html";
+        console.log('trying...');
+        const result = await sendContact(method, value, COUNTER_TOKEN);
+        console.log("Claim result:", result);
+        generateQR(result.guestToken);
       } catch (err) {
         console.error("Submit failed:", err);   // shows the real reason in the Console
         errorEl.textContent = t("errorServer");
@@ -123,3 +142,20 @@ form.addEventListener("submit", async (e) => {
 
 // ---------- Start ----------
 applyLanguage();
+function showVenue(info) {
+    console.log("Venue info:", info);   // look at this to see the real field names
+
+    document.getElementById("venue-name").textContent = info.venueName;
+}
+
+if (!COUNTER_TOKEN) {
+    errorEl.textContent = t("errorNoCounter");
+    document.getElementById("submit-btn").disabled = true;
+} else {
+    getVenueInfo(COUNTER_TOKEN)
+        .then(showVenue)
+        .catch((err) => {
+            console.error("Could not load venue info:", err);
+            errorEl.textContent = t("errorServer");
+        });
+}

@@ -187,6 +187,11 @@ input {
     font-size: .85rem;
 }
 
+#qrcode {
+    margin: 1rem auto;
+    justify-self: center
+}
+
 /* ---------- Loading screen ---------- */
 .loader {
     position: fixed;

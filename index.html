@@ -5,22 +5,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Amulock</title>
-    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
     <meta name="theme-color" content="#171a22">
     <meta name="format-detection" content="telephone=no">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="/style.css">
 </head>
 
 <body>
     <div class="loader" id="loader">
-        <img src="icons/logo-full.png" alt="Amulock" class="splash__logo" width="150">
+        <img src="/icons/logo-full.png" alt="Amulock" class="splash__logo" width="150">
     </div>
 
     <div class="landing" id="landing">
         <div class="landing_inner">
             <header class="header">
                 <div class="brand">
-                    <img src="icons/logo-mark.png" alt="" class="brand__mark">
+                    <img src="/icons/logo-mark.png" alt="" class="brand__mark">
                     <span class="brand__name">Amulock</span>
                 </div>
                 <div class="seg seg--lang" role="group" aria-label="Language">
@@ -33,6 +33,7 @@
                     <!-- novalidate turns off browser's error bubbles, so we show our own message in the form -->
                     <h2 data-i18n="title">Μην ξεχνάς τίποτα πίσω!</h2>
                     <p data-i18n="lead">Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.</p>
+                    <p class="venue-name" id="venue-name"></p>
 
                     <div class="seg seg--method" role="group" aria-label="Contact Method">
                         <button type="button" class="seg__btn is-active" data-method="phone" aria-pressed="true"
@@ -43,10 +44,13 @@
                     <input class="input-form" type="tel" id="info" name="info" inputmode="tel" autocomplete="tel">
                     <p class="form-error" id="form-error" role="alert"></p>
                     <button class="submit-btn" id="submit-btn" type="submit" data-i18n="submit">Υποβολή</button>
+                    <div id="qrcode"></div>
                 </form>
             </div>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
 
     <script src="scripts/config.js"></script>
     <script src="scripts/api.js"></script>

@@ -1,8 +1,17 @@
 // when the app is loading
-async function getVenueInfo(params) {
-    const response = await fetch(`${CONFIG.API_URL}/guest/counters`, {
+async function getVenueInfo(counterToken) {
+    const url = `${CONFIG.API_URL}/guest/counters/${encodeURIComponent(counterToken)}`;
+    console.log("Calling: ", url);
+
+     const response = await fetch(url, {
         method: "GET",
-    })
+        headers: { "ngrok-skip-browser-warning": "true" },
+    });
+
+    if (!response.ok) {
+        throw new Error("Request failed: " + response.status);
+    }
+    return response.json();
 }
 
 // when submit-btn is clicked
