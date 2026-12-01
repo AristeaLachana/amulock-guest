@@ -9,6 +9,9 @@
     <meta name="theme-color" content="#171a22">
     <meta name="format-detection" content="telephone=no">
     <link rel="stylesheet" href="/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -28,9 +31,10 @@
                     <button type="button" class="seg__btn is-active" data-lang="en" aria-pressed="true">EN</button>
                 </div>
             </header>
+
             <div class="form-container">
-                <form id="submit-form" class="form" novalidate>
-                    <h1 class="venue-name" id="venue-name"></h1>
+                <form id="submit-form" class="card form" novalidate>
+                    <p class="venue-name" id="venue-name"></p>
                     <!-- novalidate turns off browser's error bubbles, so we show our own message in the form -->
                     <h2 data-i18n="title">Μην ξεχνάς τίποτα πίσω!</h2>
                     <p data-i18n="lead">Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.</p>
@@ -40,11 +44,18 @@
                         <button type="button" class="seg__btn" data-method="email" aria-pressed="false"
                             data-i18n="email">Email</button>
                     </div>
+                    <label class="sr-only" for="info" data-i18n="inputLabel"></label>
                     <input class="input-form" type="tel" id="info" name="info" inputmode="tel" autocomplete="tel">
                     <p class="form-error" id="form-error" role="alert"></p>
                     <button class="submit-btn" id="submit-btn" type="submit" data-i18n="submit">Υποβολή</button>
-                    <div id="qrcode"></div>
+                    <p class="privacy" data-i18n="privacy"></p>
                 </form>
+
+                <section class="card ticket" id="ticket" hidden>
+                    <h2 data-i18n="ticketTitle"></h2>
+                    <div class="ticket__qr" id="qrcode"></div>
+                    <p class="lead" data-i18n="ticketText"></p>
+                </section>
             </div>
         </div>
     </div>

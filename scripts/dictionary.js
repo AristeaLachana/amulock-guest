@@ -11,6 +11,10 @@ const TEXT = {
         errorMobile: "Please enter a valid mobile number.",
         errorEmail: "Please enter a valid email address.",
         errorServer: "Something went wrong. Please try again.",
+        inputLabel: "Your mobile number or email",
+        privacy: "We only use your details to notify you if something is left behind.",
+        ticketTitle: "You're all set!",
+        ticketText: "Show this code at the counter.",
     },
     el: {
         title: "Μην ξεχνάς τίποτα πίσω!",
@@ -23,5 +27,9 @@ const TEXT = {
         errorMobile: "Συμπλήρωσε έναν έγκυρο αριθμό κινητού.",
         errorEmail: "Συμπλήρωσε μια έγκυρη διεύθυνση email.",
         errorServer: "Κάτι πήγε στραβά. Δοκίμασε ξανά.",
+        inputLabel: "Το κινητό ή το email σου",
+        privacy: "Χρησιμοποιούμε τα στοιχεία σου μόνο για να σε ειδοποιήσουμε αν ξεχάσεις κάτι.",
+        ticketTitle: "Όλα έτοιμα!",
+        ticketText: "Δείξε αυτόν τον κωδικό στον πάγκο.",
     },
 };

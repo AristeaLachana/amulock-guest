@@ -24,7 +24,7 @@ body {
     min-height: 100%;
     background: var(--bg);
     color: var(--basic);
-    font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
 }
@@ -32,6 +32,19 @@ body {
 button,
 input {
     font: inherit;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 /* ---------- Landing page ---------- */
@@ -49,21 +62,15 @@ input {
     opacity: 1;
 }
 
-/* Content column: full width on phones, centered on larger screens */
-.landing__inner {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 24px calc(var(--safe-right) + 24px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 24px);
-}
-
 /* ---------- Header ---------- */
 .header {
     display: flex;
     align-items: center;
-    justify-content: space-around;
+    justify-content: space-between;
     gap: 3vw;
-    padding: calc(var(--safe-top) + 10px) 4vw 10px;
+    padding: calc(var(--safe-top) + 12px) 20px 12px;
     background: var(--basic);
+    border-bottom: 1px solid rgba(214, 183, 122, .25);
     user-select: none;
 }
 
@@ -86,6 +93,17 @@ input {
 }
 
 /* ---------- Toggle (language, phone/email) ---------- */
+.seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 3px;
+    background: var(--surface);
+    border-radius: 999px;
+    color: var(--details);
+}
+
 .seg__btn {
     border: 0;
     border-radius: 999px;
@@ -104,98 +122,196 @@ input {
     color: var(--details);
 }
 
-.seg__btn.is-active {
+.seg__btn.is-active,
+.seg__btn.is-active:hover {
     background: var(--details);
     color: var(--basic);
 }
 
+/* Toggle inside the form */
 .form .seg--method {
-    margin-top: 24px;
+    width: 100%;
+    /* use max-width: 155px; instead for a small toggle */
+    margin-top: 4px;
     background: var(--basic);
-    border-radius: 20px;
-    max-width: 155px;
 }
 
 .form .seg--method .seg__btn {
-    padding: 10px 16px;
+    min-height: 44px;
     font-size: .9rem;
 }
 
-/* ------------------ form ------------------- */
+/* ---------- Card (form + ticket) ---------- */
 .form-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    padding: 20px 32px calc(var(--safe-bottom) + 24px);
 }
 
-.form {
-    background-color: var(--surface);
-    color: white;
-    border-radius: 15px;
-    margin: 24px;
-    padding: 16px;
+.card {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 24px 20px;
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 500px;
-    user-select: none;
+    background: var(--surface);
+    color: var(--bg);
+    border: 1px solid rgba(214, 183, 122, .18);
+    border-radius: 24px;
+    box-shadow: 0 14px 34px rgba(23, 26, 34, .18);
+    animation: card-in .5s ease both;
 }
 
-.form h1,
-.form h2 {
+@keyframes card-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.card h2,
+.card p {
     margin: 0;
-    font-size: clamp(1.2rem, 7vw, 1.3rem);
-    /* shrinks on small screens */
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-    /* a very long word wraps instead of sticking out */
-}
-
-.form p {
-    margin: 0;
     overflow-wrap: anywhere;
 }
 
-.form p:empty,
-.form h2:empty,
-.form div:empty {
+.card p:empty,
+.card h2:empty {
     display: none;
 }
 
-.submit-btn {
-    background-color: var(--details);
-    border-radius: 10px;
-    padding: 12px 10px;
-    width: 100%;
-    border: 0;
-    color: var(--basic);
-    font-weight: 700;
-    text-align: center;
-    cursor: pointer;
+.card h2 {
+    font-size: clamp(1.5rem, 7vw, 1.8rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -.01em;
 }
 
+.venue-name {
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--details);
+}
+
+.lead {
+    font-size: .95rem;
+    line-height: 1.55;
+    color: rgba(244, 241, 234, .72);
+}
+
+/* ---------- Input ---------- */
 .input-form {
-    padding: 8px 10px;
-    border-radius: 10px;
-    border: 0;
+    width: 100%;
+    height: 54px;
+    padding: 0 16px;
+    background: var(--basic);
+    color: var(--bg);
+    border: 1.5px solid rgba(244, 241, 234, .14);
+    border-radius: 14px;
     font-size: 16px;
     /* below 16px, iPhones zoom the page when you tap the field */
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.input-form::placeholder {
+    color: rgba(244, 241, 234, .4);
 }
 
 .input-form:focus {
     outline: none;
     border-color: var(--details);
+    box-shadow: 0 0 0 4px rgba(214, 183, 122, .18);
 }
 
 .form-error {
-    /* min-height: 1.2em; */
-    color: #ff9b8a;
     font-size: .85rem;
+    color: #ff9b8a;
 }
 
-#qrcode {
-    margin: 1rem auto;
-    justify-self: center
+/* ---------- Submit button ---------- */
+.submit-btn {
+    position: relative;
+    width: 100%;
+    height: 54px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--details);
+    color: var(--basic);
+    font-weight: 800;
+    font-size: 1rem;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(214, 183, 122, .28);
+    transition: transform .1s, filter .2s, opacity .2s;
+}
+
+.submit-btn:hover {
+    filter: brightness(1.06);
+}
+
+.submit-btn:active {
+    transform: scale(.98);
+}
+
+.submit-btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.submit-btn.is-loading {
+    color: transparent;
+}
+
+.submit-btn.is-loading::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 22px;
+    height: 22px;
+    border: 3px solid rgba(23, 26, 34, .25);
+    border-top-color: var(--basic);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.privacy {
+    font-size: .75rem;
+    line-height: 1.5;
+    text-align: center;
+    color: rgba(244, 241, 234, .5);
+}
+
+/* ---------- Ticket (after submit) ---------- */
+.ticket {
+    align-items: center;
+    text-align: center;
+}
+
+.ticket__qr {
+    padding: 16px;
+    background: #fff;
+    border-radius: 20px;
+    line-height: 0;
+}
+
+.ticket__qr img,
+.ticket__qr canvas {
+    display: block;
 }
 
 /* ---------- Loading screen ---------- */
@@ -236,13 +352,18 @@ input {
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-    .loader__logo {
+
+    .loader__logo,
+    .card,
+    .submit-btn.is-loading::after {
         animation: none;
     }
 
     .loader,
     .landing,
-    .seg__btn {
+    .seg__btn,
+    .input-form,
+    .submit-btn {
         transition: none;
     }
 }

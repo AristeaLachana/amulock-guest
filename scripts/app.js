@@ -112,6 +112,12 @@ function generateQR(guestToken) {
   });
 }
 
+function showTicket(guestToken) {
+    form.hidden = true;
+    document.getElementById("ticket").hidden = false;
+    generateQR(guestToken);
+}
+
 // ---------- Submit ----------
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -126,17 +132,18 @@ form.addEventListener("submit", async (e) => {
     }
 
     const submitBtn = document.getElementById("submit-btn");
-   // submitBtn.disabled = true;   // stops double clicks while waiting
+    submitBtn.disabled = true;
+    submitBtn.classList.add("is-loading");
 
     try {
-        console.log('trying...');
         const result = await sendContact(method, value, COUNTER_TOKEN);
-        console.log("Claim result:", result);
-        generateQR(result.guestToken);
-      } catch (err) {
-        console.error("Submit failed:", err);   // shows the real reason in the Console
+        if (!result.guestToken) throw new Error("No guestToken in response");
+        showTicket(result.guestToken);
+    } catch (err) {
+        console.error("Submit failed:", err);
         errorEl.textContent = t("errorServer");
         submitBtn.disabled = false;
+        submitBtn.classList.remove("is-loading");
     }
 });
 
