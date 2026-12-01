@@ -15,6 +15,7 @@ const TEXT = {
         privacy: "We only use your details to notify you if something is left behind.",
         ticketTitle: "You're all set!",
         ticketText: "Show this code at the counter.",
+        welcome: "Welcome to ",
     },
     el: {
         title: "Μην ξεχνάς τίποτα πίσω!",
@@ -31,5 +32,6 @@ const TEXT = {
         privacy: "Χρησιμοποιούμε τα στοιχεία σου μόνο για να σε ειδοποιήσουμε αν ξεχάσεις κάτι.",
         ticketTitle: "Όλα έτοιμα!",
         ticketText: "Δείξε αυτόν τον κωδικό στον πάγκο.",
+        welcome: "Καλώς ορίσατε στο ",
     },
 };

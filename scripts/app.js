@@ -7,6 +7,7 @@ const qr = document.getElementById("qrcode");
 
 let method = "phone";
 let lang = getStartLanguage();
+let venueName = "";
 
 // Which language to start with: saved choice, else the phone's language, else English
 function getStartLanguage() {
@@ -118,6 +119,11 @@ function showTicket(guestToken) {
     generateQR(guestToken);
 }
 
+function renderVenue() {
+    const el = document.getElementById("venue-name");
+    el.textContent = venueName ? t("welcome") + venueName + "!" : "";
+}
+
 // ---------- Submit ----------
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -151,8 +157,8 @@ form.addEventListener("submit", async (e) => {
 applyLanguage();
 function showVenue(info) {
     console.log("Venue info:", info);   // look at this to see the real field names
-
-    document.getElementById("venue-name").textContent = info.venueName;
+    venueName = info.venueName ?? "";
+    renderVenue();
 }
 
 if (!COUNTER_TOKEN) {
