@@ -98,8 +98,6 @@ function isValid(value) {
 }
 
 function generateQR(guestToken) {
-    // const url = `https://guest.amulock.com/counter/${COUNTER_TOKEN}`; // ----------- !!!!!!!!!!! CHANGE !!!!!!!!!!! -----------
-
     // Clear previous QR code
     qr.innerHTML = '';
 

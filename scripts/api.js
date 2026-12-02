@@ -1,6 +1,6 @@
 // when the app is loading
 async function getVenueInfo(counterToken) {
-    const url = `${CONFIG.API_URL}/guest/counters/${encodeURIComponent(counterToken)}`;
+    const url = `${CONFIG.API_URL}/guest/venues/${encodeURIComponent(counterToken)}`;
     console.log("Calling: ", url);
 
      const response = await fetch(url, {
@@ -15,7 +15,7 @@ async function getVenueInfo(counterToken) {
 }
 
 // when submit-btn is clicked
-async function sendContact(contactType, contact, counterToken) {
+async function sendContact(contactType, contact, venueToken) {
     const url = `${CONFIG.API_URL}/guest/claims`;
     console.log("Calling:", url);
 
@@ -28,12 +28,11 @@ async function sendContact(contactType, contact, counterToken) {
         body: JSON.stringify({
             contactType: contactType,
             contact: contact,
-            counterToken: counterToken,
+            venueToken: venueToken,
         }),
     });
 
     if (!response.ok) {
-        console.log("Muffin me kreatakia sti miti");
         throw new Error("Request failed: " + response.status);
     }
     return response.json();
