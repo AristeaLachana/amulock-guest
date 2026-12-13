@@ -6,7 +6,8 @@ at the counter. If they leave an item behind, the venue can use that registratio
 to notify them.
 
 This is a **static page** — pure HTML, CSS, and vanilla JavaScript. No build step,
-bundler, or package manager.
+bundler, or package manager. It is deployed as a Cloudflare Worker at
+<https://amulock-guest.aristealachana.workers.dev> (see [Deploy](#deploy)).
 
 ## How it works
 
@@ -58,11 +59,49 @@ Notes:
   internet access; only the Manrope font comes from Google Fonts and falls
   back gracefully.
 
+## Deploy
+
+The page is served by a Cloudflare Worker, `amulock-guest`, at
+<https://amulock-guest.aristealachana.workers.dev>. The repo root is uploaded
+as static assets — no build step — and `worker.js` adds two things a plain
+static upload can't:
+
+- **`/counter/<token>` routing** — the production URL form serves the app at
+  that URL (the local-testing query form `?counter=<token>` works everywhere).
+- **API URL injection** — the `AMULOCK_API_URL` var from `wrangler.toml` is
+  injected into the served HTML as `window.AMULOCK_API_URL` before
+  `scripts/config.js` runs, pointing the deployed page at
+  `https://api-dev.amulock.com/api/v1` (the API's CORS allowlist includes this
+  page's origin).
+
+`.assetsignore` keeps repo-only files (worker code, this README, the QR
+sandbox, …) out of the upload.
+
+Deploy the current files:
+
+```bash
+npx wrangler login    # once; opens the browser for Cloudflare access
+npx wrangler deploy
+```
+
+To preview the deployed shape locally — worker routing and injection
+included — against the local API:
+
+```bash
+npx wrangler dev --port 5174 --var AMULOCK_API_URL:http://localhost:5000/api/v1
+```
+
+then open <http://localhost:5174/counter/v_MU8HULy0KgbZ9XlCzz8mqQ>. Port 5174
+is the guest origin the local API's CORS allowlist accepts.
+
 ## Project structure
 
 ```
 index.html          Entry point / guest form
 style.css           All styling
+worker.js           Cloudflare Worker: /counter/<token> routing + API URL injection
+wrangler.toml       Worker config (name, assets, AMULOCK_API_URL var)
+.assetsignore       Repo files kept out of the asset upload
 scripts/
   config.js         API base URL setting + counter-token extraction from the URL
   api.js            GET venue info, POST contact details
@@ -73,7 +112,7 @@ scripts/
   vendor/
     qrcodejs.min.js Vendored QR code library (global `QRCode`)
 pages/
-  test.html         Standalone QR-generation sandbox (not part of the app flow)
+  test.html         Standalone QR-generation sandbox (not part of the app flow, not deployed)
 icons/              Logos and favicon
 ```
 

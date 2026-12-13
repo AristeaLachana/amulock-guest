@@ -1,0 +1,14 @@
+# Repo files that are not part of the deployed page (same format as .gitignore):
+# worker code and config, repo docs, local wrangler dev state, and the QR
+# sandbox under pages/. Everything else in the repo root is uploaded as a
+# public static asset.
+.git
+.gitignore
+.assetsignore
+.wrangler
+wrangler.toml
+worker.js
+AGENTS.md
+README.md
+pages
+scripts/qrcode.js

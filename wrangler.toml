@@ -1,0 +1,25 @@
+# Cloudflare Worker that serves the Amulock guest page at
+# https://amulock-guest.aristealachana.workers.dev
+#
+# Deploy:   npx wrangler deploy        (after npx wrangler login)
+# Preview:  npx wrangler dev --port 5174 --var AMULOCK_API_URL:http://localhost:5000/api/v1
+#           (5174 is the guest origin the local amulock-api's CORS allowlist accepts)
+
+name = "amulock-guest"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# API the deployed page talks to. worker.js injects it into served HTML as
+# window.AMULOCK_API_URL — the deployment override documented in index.html.
+# scripts/config.js still lets a guest override it with ?api=<url>.
+[vars]
+AMULOCK_API_URL = "https://api-dev.amulock.com/api/v1"
+
+[assets]
+directory = "."
+binding = "ASSETS"
+# Only the app's HTML routes go through the worker (URL injection, /counter/
+# routing); every other asset is served straight from the edge. Keep this
+# list in sync with isAppRoute() in worker.js. /index.html needs no entry —
+# the asset layer already redirects it to /.
+run_worker_first = ["/", "/counter", "/counter/*"]
