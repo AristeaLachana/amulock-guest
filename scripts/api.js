@@ -17,7 +17,7 @@ class ApiError extends Error {
     }
 }
 
-// One place for the envelope: fetch rejections and non-JSON error bodies (e.g. a tunnel's
+// One place for the envelope: fetch rejections and non-JSON bodies (e.g. a tunnel's
 // HTML page) become ApiError too, so callers only ever handle one error type.
 async function requestJson(url, options) {
     let response;
@@ -36,7 +36,13 @@ async function requestJson(url, options) {
         } catch (err) {}
         throw new ApiError(code, response.status);
     }
-    return response.json();
+
+    try {
+        return await response.json();
+    } catch (err) {
+        // A 200 that isn't JSON (e.g. a proxy's HTML page) is still a failed call
+        throw new ApiError("InvalidResponseError", response.status);
+    }
 }
 
 // when the app is loading
