@@ -46,8 +46,8 @@ async function requestJson(url, options) {
 }
 
 // when the app is loading
-async function getVenueInfo(counterToken) {
-    const url = `${CONFIG.API_URL}/guest/venues/${encodeURIComponent(counterToken)}`;
+async function getVenueInfo(venueToken) {
+    const url = `${CONFIG.API_URL}/guest/venues/${encodeURIComponent(venueToken)}`;
 
     return requestJson(url, {
         method: "GET",

@@ -4,10 +4,12 @@
 // scripts/ + icons/); the assets binding serves those like any static host.
 // This worker only adds what a static upload can't:
 //
-//   1. /counter/<token> — the production URL form. The app is served at that
+//   1. /venue/<token> — the production URL form. The app is served at that
 //      URL (scripts/config.js pulls the token out of location.pathname),
-//      where the asset layer alone would 404. The query form ?counter=<token>
-//      keeps working everywhere, including local dev.
+//      where the asset layer alone would 404. The query forms ?venue=<token>
+//      and the legacy alias ?counter=<token> keep working everywhere,
+//      including local dev. Old /counter/<token> links are 301-redirected
+//      to their /venue/ equivalent.
 //   2. HTML injection — the AMULOCK_API_URL var (wrangler.toml [vars]) is
 //      written into the page as window.AMULOCK_API_URL before
 //      scripts/config.js runs. That is the deployment override documented in
@@ -22,8 +24,13 @@ const CONFIG_SCRIPT_TAG = '<script src="/scripts/config.js"></script>';
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
+        const isGetOrHead = request.method === "GET" || request.method === "HEAD";
 
-        if (isAppRoute(url.pathname) && (request.method === "GET" || request.method === "HEAD")) {
+        if (isCounterRoute(url.pathname) && isGetOrHead) {
+            return redirectCounterToVenue(url);
+        }
+
+        if (isAppRoute(url.pathname) && isGetOrHead) {
             return serveApp(request, env, url);
         }
 
@@ -40,9 +47,28 @@ export default {
 function isAppRoute(pathname) {
     return (
         pathname === "/" ||
+        pathname === "/venue" ||
+        pathname.startsWith("/venue/")
+    );
+}
+
+// The legacy URL form: /counter/<token>, or bare /counter. It also needs its
+// entries in wrangler.toml's run_worker_first, or the asset layer 404s before
+// the worker can redirect.
+function isCounterRoute(pathname) {
+    return (
         pathname === "/counter" ||
         pathname.startsWith("/counter/")
     );
+}
+
+// /counter/<token> moved to /venue/<token>: answer with a permanent redirect
+// so QR codes already printed with the old URL keep working. Response.redirect
+// needs an absolute URL, so build it from url.origin; the query string, if
+// any, is carried over.
+function redirectCounterToVenue(url) {
+    const target = url.origin + url.pathname.replace(/^\/counter/, "/venue") + url.search;
+    return Response.redirect(target, 301);
 }
 
 async function serveApp(request, env, url) {

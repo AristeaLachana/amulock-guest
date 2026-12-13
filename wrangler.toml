@@ -17,8 +17,9 @@ AMULOCK_API_URL = "https://api-dev.amulock.com/api/v1"
 [assets]
 directory = "."
 binding = "ASSETS"
-# Only the app's HTML routes go through the worker (URL injection, /counter/
-# routing); every other asset is served straight from the edge. Keep this
-# list in sync with isAppRoute() in worker.js. /index.html needs no entry —
-# the asset layer already redirects it to /.
-run_worker_first = ["/", "/counter", "/counter/*"]
+# Only the app's HTML routes go through the worker (URL injection, /venue/
+# routing, /counter/ redirects); every other asset is served straight from
+# the edge. Keep this list in sync with isAppRoute() and isCounterRoute() in
+# worker.js. /index.html needs no entry — the asset layer already redirects
+# it to /.
+run_worker_first = ["/", "/venue", "/venue/*", "/counter", "/counter/*"]

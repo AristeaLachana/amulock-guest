@@ -167,7 +167,7 @@ form.addEventListener("submit", async (e) => {
     submitBtn.classList.add("is-loading");
 
     try {
-        const result = await sendContact(method, value, COUNTER_TOKEN);
+        const result = await sendContact(method, value, VENUE_TOKEN);
         if (!result.guestToken) throw new Error("No guestToken in response");
         showTicket(result.guestToken);
     } catch (err) {
@@ -185,11 +185,11 @@ function showVenue(info) {
     renderVenue();
 }
 
-if (!COUNTER_TOKEN) {
-    showError("errorNoCounter");
+if (!VENUE_TOKEN) {
+    showError("errorNoVenue");
     document.getElementById("submit-btn").disabled = true;
 } else {
-    getVenueInfo(COUNTER_TOKEN)
+    getVenueInfo(VENUE_TOKEN)
         .then(showVenue)
         .catch((err) => {
             console.error("Could not load venue info:", err);

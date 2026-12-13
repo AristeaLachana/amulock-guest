@@ -34,13 +34,16 @@ function normalizeApiUrl(value) {
     }
 }
 
-// "/counter/v_MU8HULy0KgbZ9XlCzz8mqQ" -> "v_MU8HULy0KgbZ9XlCzz8mqQ"
-function getCounterToken() {
+// "/venue/v_MU8HULy0KgbZ9XlCzz8mqQ" -> "v_MU8HULy0KgbZ9XlCzz8mqQ"
+function getVenueToken() {
     const parts = location.pathname.split("/").filter(Boolean);
-    const i = parts.indexOf("counter");
+    const i = parts.indexOf("venue");
     if (i !== -1 && parts[i + 1]) return decodeURIComponent(parts[i + 1]);
 
-    return new URLSearchParams(location.search).get("counter");
+    // ?venue=<token> is the current query form; ?counter=<token> is the legacy
+    // alias, kept so old bookmarks and local-test URLs keep working.
+    const params = new URLSearchParams(location.search);
+    return params.get("venue") || params.get("counter");
 }
 
-const COUNTER_TOKEN = getCounterToken();
+const VENUE_TOKEN = getVenueToken();

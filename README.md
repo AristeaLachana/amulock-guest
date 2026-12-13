@@ -11,8 +11,8 @@ bundler, or package manager. It is deployed as a Cloudflare Worker at
 
 ## How it works
 
-1. The guest opens a link that contains a **counter token**, e.g.
-   `https://guest.amulock.app/counter/v_MU8HULy0KgbZ9XlCzz8mqQ`.
+1. The guest opens a link that contains a **venue token**, e.g.
+   `https://guest.amulock.app/venue/v_MU8HULy0KgbZ9XlCzz8mqQ`.
 2. The page calls the API to fetch the venue's name and shows a welcome message.
 3. The guest enters a mobile number or email address (client-side validation:
    10–15 digits for phone, standard email format).
@@ -35,13 +35,14 @@ python3 -m http.server 5174
 
 (or VS Code Live Server with its port set to 5174).
 
-Then open the page with a counter token as a query parameter:
+Then open the page with a venue token as a query parameter:
 
 ```
-http://localhost:5174/index.html?counter=v_MU8HULy0KgbZ9XlCzz8mqQ
+http://localhost:5174/index.html?venue=v_MU8HULy0KgbZ9XlCzz8mqQ
 ```
 
-(the seeded "KAFENS" venue token for the local API).
+(the seeded "KAFENS" venue token for the local API; the legacy `?counter=` form
+is still accepted as an alias).
 
 Notes:
 
@@ -51,7 +52,7 @@ Notes:
   default 5500) are rejected at preflight.
 - Assets use absolute paths (`/style.css`, `/icons/...`), so opening
   `index.html` directly via `file://` breaks styles and API calls.
-- Without a token, the form is disabled and shows the `errorNoCounter` message.
+- Without a token, the form is disabled and shows the `errorNoVenue` message.
   The API validates tokens against `^[vc]_[A-Za-z0-9_-]{22}$`, so short
   placeholders like `c_abc123` return 422.
 - The QR code library ([qrcodejs]) is vendored at
@@ -66,8 +67,10 @@ The page is served by a Cloudflare Worker, `amulock-guest`, at
 as static assets — no build step — and `worker.js` adds two things a plain
 static upload can't:
 
-- **`/counter/<token>` routing** — the production URL form serves the app at
-  that URL (the local-testing query form `?counter=<token>` works everywhere).
+- **`/venue/<token>` routing** — the production URL form serves the app at
+  that URL (the local-testing query forms `?venue=<token>` and the legacy
+  alias `?counter=<token>` work everywhere). Legacy `/counter/<token>` links
+  are 301-redirected to their `/venue/` equivalent.
 - **API URL injection** — the `AMULOCK_API_URL` var from `wrangler.toml` is
   injected into the served HTML as `window.AMULOCK_API_URL` before
   `scripts/config.js` runs, pointing the deployed page at
@@ -91,7 +94,7 @@ included — against the local API:
 npx wrangler dev --port 5174 --var AMULOCK_API_URL:http://localhost:5000/api/v1
 ```
 
-then open <http://localhost:5174/counter/v_MU8HULy0KgbZ9XlCzz8mqQ>. Port 5174
+then open <http://localhost:5174/venue/v_MU8HULy0KgbZ9XlCzz8mqQ>. Port 5174
 is the guest origin the local API's CORS allowlist accepts.
 
 ## Project structure
@@ -99,11 +102,11 @@ is the guest origin the local API's CORS allowlist accepts.
 ```
 index.html          Entry point / guest form
 style.css           All styling
-worker.js           Cloudflare Worker: /counter/<token> routing + API URL injection
+worker.js           Cloudflare Worker: /venue/<token> routing, /counter/ redirect, API URL injection
 wrangler.toml       Worker config (name, assets, AMULOCK_API_URL var)
 .assetsignore       Repo files kept out of the asset upload
 scripts/
-  config.js         API base URL setting + counter-token extraction from the URL
+  config.js         API base URL setting + venue-token extraction from the URL
   api.js            GET venue info, POST contact details
   loader.js         Splash-screen handling
   dictionary.js     All user-facing strings (TEXT.el / TEXT.en)
