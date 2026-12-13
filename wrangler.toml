@@ -11,7 +11,6 @@ compatibility_date = "2026-12-01"
 
 # API the deployed page talks to. worker.js injects it into served HTML as
 # window.AMULOCK_API_URL — the deployment override documented in index.html.
-# scripts/config.js still lets a guest override it with ?api=<url>.
 [vars]
 AMULOCK_API_URL = "https://api-dev.amulock.com/api/v1"
 

@@ -123,19 +123,14 @@ globals from all earlier files.
 
 ## Configuration
 
-The API base URL is a setting resolved in `scripts/config.js` when the page
-loads, highest priority first:
+The API base URL is resolved in `scripts/config.js` when the page loads:
 
-1. **`?api=<url>` query param** — quick override that also saves itself as the
-   sticky setting, e.g.
-   `index.html?counter=…&api=https://xyz.ngrok.app/api/v1`.
-   `?api=default` (or `?api=reset`) clears the saved setting.
-2. **`localStorage` (`amulock-api-url`)** — the sticky setting, kept per
-   browser just like the `amulock-lang` language choice.
-3. **`window.AMULOCK_API_URL`** — optional inline `<script>` in `index.html`
-   loaded *before* `scripts/config.js`; this is how a deployment points the
-   page at its own API.
-4. **`DEFAULT_API_URL`** in `scripts/config.js` — fallback, currently the
+1. **`window.AMULOCK_API_URL`** — optional inline `<script>` in `index.html`
+   loaded *before* `scripts/config.js`. In production the Cloudflare Worker
+   injects it from the `AMULOCK_API_URL` var in `wrangler.toml`; locally,
+   adding such a script temporarily points the page at another API (e.g. an
+   ngrok tunnel) without editing tracked code.
+2. **`DEFAULT_API_URL`** in `scripts/config.js` — fallback, currently the
    local amulock-api at `http://localhost:5000/api/v1`.
 
 Values must be absolute http(s) URLs or same-origin paths starting with `/`
