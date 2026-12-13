@@ -1,5 +1,6 @@
 const form = document.getElementById("submit-form");
 const input = document.getElementById("info");
+const noteInput = document.getElementById("note");
 const errorEl = document.getElementById("form-error");
 const methodBtns = document.querySelectorAll("[data-method]");
 const langBtns = document.querySelectorAll("[data-lang]");
@@ -57,6 +58,7 @@ function applyLanguage() {
     });
 
     input.placeholder = method === "phone" ? t("placeholderMobile") : t("placeholderEmail");
+    noteInput.placeholder = t("placeholderNote");
 
     // The venue line is built by hand (no data-i18n), so refresh it here too
     renderVenue();
@@ -155,6 +157,7 @@ function renderVenue() {
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const value = input.value.trim();
+    const note = noteInput.value.trim();
 
     if (!isValid(value)) {
         showError(method === "phone" ? "errorMobile" : "errorEmail");
@@ -167,7 +170,7 @@ form.addEventListener("submit", async (e) => {
     submitBtn.classList.add("is-loading");
 
     try {
-        const result = await sendContact(method, value, VENUE_TOKEN);
+        const result = await sendContact(method, value, VENUE_TOKEN, note);
         if (!result.guestToken) throw new Error("No guestToken in response");
         showTicket(result.guestToken);
     } catch (err) {

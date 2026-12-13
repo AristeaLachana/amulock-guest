@@ -223,6 +223,17 @@ input {
     color: rgba(244, 241, 234, .4);
 }
 
+/* .input-form is built for <input> (fixed height, no vertical padding) —
+   the note textarea needs an override */
+.input-form--note {
+    height: auto;
+    min-height: 76px;
+    padding: 14px 16px;
+    line-height: 1.4;
+    font-family: inherit; /* textareas don't inherit the page font by default */
+    resize: none;         /* keep the card layout stable */
+}
+
 .input-form:focus {
     outline: none;
     border-color: var(--details);

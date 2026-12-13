@@ -56,7 +56,7 @@ async function getVenueInfo(venueToken) {
 }
 
 // when submit-btn is clicked
-async function sendContact(contactType, contact, venueToken) {
+async function sendContact(contactType, contact, venueToken, note) {
     const url = `${CONFIG.API_URL}/guest/claims`;
 
     return requestJson(url, {
@@ -69,6 +69,7 @@ async function sendContact(contactType, contact, venueToken) {
             contactType: contactType,
             contact: contact,
             venueToken: venueToken,
+            note: note || null, // "" → null; the server would normalize anyway
         }),
     });
 }
