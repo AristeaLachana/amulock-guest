@@ -23,6 +23,30 @@ function t(key) {
     return TEXT[lang][key];
 }
 
+// ---------- Errors ----------
+// The error currently shown ("" when none), remembered so applyLanguage() can
+// re-render it in the other language instead of wiping it.
+let currentErrorKey = "";
+
+function showError(key) {
+    currentErrorKey = key;
+    errorEl.textContent = t(key);
+}
+
+function clearError() {
+    currentErrorKey = "";
+    errorEl.textContent = "";
+}
+
+// Only the two errors a guest can act on; everything else keeps the generic message
+function messageFor(err) {
+    if (err instanceof ApiError) {
+        if (err.code === "VenueNotFoundError") return "errorVenueNotFound";
+        if (err.code === "EventNotOpenError") return "errorCloakroomClosed";
+    }
+    return "errorServer";
+}
+
 // ---------- Apply the current language to the page ----------
 function applyLanguage() {
     document.documentElement.lang = lang;
@@ -34,6 +58,9 @@ function applyLanguage() {
 
     input.placeholder = method === "phone" ? t("placeholderMobile") : t("placeholderEmail");
 
+    // The venue line is built by hand (no data-i18n), so refresh it here too
+    renderVenue();
+
     // Highlight the active language button
     langBtns.forEach((b) => {
         const active = b.dataset.lang === lang;
@@ -41,7 +68,7 @@ function applyLanguage() {
         b.setAttribute("aria-pressed", active);
     });
 
-    errorEl.textContent = "";
+    errorEl.textContent = currentErrorKey ? t(currentErrorKey) : "";
 
     // Remember the choice for next time
     try {
@@ -75,7 +102,7 @@ methodBtns.forEach((btn) => {
         input.placeholder = isPhone ? t("placeholderMobile") : t("placeholderEmail");
 
         input.value = "";
-        errorEl.textContent = "";
+        clearError();
         input.focus();
     });
 });
@@ -85,7 +112,7 @@ input.addEventListener("input", () => {
     if (method === "phone") {
         input.value = input.value.replace(/[^\d+\s()-]/g, "");
     }
-    errorEl.textContent = "";
+    clearError();
 });
 
 // ---------- Validation ----------
@@ -112,9 +139,11 @@ function generateQR(guestToken) {
 }
 
 function showTicket(guestToken) {
+    // Generate the QR first: if the library is missing this throws while the
+    // form is still visible, so the submit handler can show the error there.
+    generateQR(guestToken);
     form.hidden = true;
     document.getElementById("ticket").hidden = false;
-    generateQR(guestToken);
 }
 
 function renderVenue() {
@@ -128,9 +157,7 @@ form.addEventListener("submit", async (e) => {
     const value = input.value.trim();
 
     if (!isValid(value)) {
-        errorEl.textContent = method === "phone"
-            ? t("errorMobile")
-            : t("errorEmail");
+        showError(method === "phone" ? "errorMobile" : "errorEmail");
         input.focus();
         return;
     }
@@ -145,7 +172,7 @@ form.addEventListener("submit", async (e) => {
         showTicket(result.guestToken);
     } catch (err) {
         console.error("Submit failed:", err);
-        errorEl.textContent = t("errorServer");
+        showError(messageFor(err));
         submitBtn.disabled = false;
         submitBtn.classList.remove("is-loading");
     }
@@ -154,19 +181,18 @@ form.addEventListener("submit", async (e) => {
 // ---------- Start ----------
 applyLanguage();
 function showVenue(info) {
-    console.log("Venue info:", info);   // look at this to see the real field names
     venueName = info.venueName ?? "";
     renderVenue();
 }
 
 if (!COUNTER_TOKEN) {
-    errorEl.textContent = t("errorNoCounter");
+    showError("errorNoCounter");
     document.getElementById("submit-btn").disabled = true;
 } else {
     getVenueInfo(COUNTER_TOKEN)
         .then(showVenue)
         .catch((err) => {
             console.error("Could not load venue info:", err);
-            errorEl.textContent = t("errorServer");
+            showError(messageFor(err));
         });
 }

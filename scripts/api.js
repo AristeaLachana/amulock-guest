@@ -1,39 +1,68 @@
+// fetch() has no timeout of its own — give up after this long so the UI can recover
+const REQUEST_TIMEOUT_MS = 15000;
+
+function fetchWithTimeout(url, options) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(timer));
+}
+
+// The API's error envelope is {"error": "<Code>", "message": "..."}; callers switch on `code`.
+class ApiError extends Error {
+    constructor(code, status) {
+        super(code);
+        this.code = code;     // e.g. "VenueNotFoundError", "NetworkError"
+        this.status = status; // 0 when the request never completed
+    }
+}
+
+// One place for the envelope: fetch rejections and non-JSON error bodies (e.g. a tunnel's
+// HTML page) become ApiError too, so callers only ever handle one error type.
+async function requestJson(url, options) {
+    let response;
+    try {
+        response = await fetchWithTimeout(url, options);
+    } catch (err) {
+        // fetchWithTimeout aborts after REQUEST_TIMEOUT_MS → name "AbortError"
+        throw new ApiError(err.name === "AbortError" ? "TimeoutError" : "NetworkError", 0);
+    }
+
+    if (!response.ok) {
+        let code = "HttpError";
+        try {
+            const body = await response.json();
+            if (body && typeof body.error === "string") code = body.error;
+        } catch (err) {}
+        throw new ApiError(code, response.status);
+    }
+    return response.json();
+}
+
 // when the app is loading
 async function getVenueInfo(counterToken) {
     const url = `${CONFIG.API_URL}/guest/venues/${encodeURIComponent(counterToken)}`;
-    console.log("Calling: ", url);
 
-     const response = await fetch(url, {
+    return requestJson(url, {
         method: "GET",
         headers: { "ngrok-skip-browser-warning": "true" },
     });
-
-    if (!response.ok) {
-        throw new Error("Request failed: " + response.status);
-    }
-    return response.json();
 }
 
 // when submit-btn is clicked
 async function sendContact(contactType, contact, venueToken) {
     const url = `${CONFIG.API_URL}/guest/claims`;
-    console.log("Calling:", url);
 
-    const response = await fetch(url, {
+    return requestJson(url, {
         method: "POST",
-        headers: { 
+        headers: {
             "Content-Type": "application/json",
             "ngrok-skip-browser-warning": "true",
-         },
+        },
         body: JSON.stringify({
             contactType: contactType,
             contact: contact,
             venueToken: venueToken,
         }),
     });
-
-    if (!response.ok) {
-        throw new Error("Request failed: " + response.status);
-    }
-    return response.json();
 }

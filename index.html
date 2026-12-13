@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Amulock</title>
+    <title>Amulock - Guest Registration</title>
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
     <meta name="theme-color" content="#171a22">
     <meta name="format-detection" content="telephone=no">
@@ -16,7 +16,7 @@
 
 <body>
     <div class="loader" id="loader">
-        <img src="/icons/logo-full.png" alt="Amulock" class="splash__logo" width="150">
+        <img src="/icons/logo-full.png" alt="Amulock" class="loader__logo" width="150">
     </div>
 
     <div class="landing" id="landing">
@@ -40,7 +40,7 @@
                     <p data-i18n="lead">Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.</p>
                     <div class="seg seg--method" role="group" aria-label="Contact Method">
                         <button type="button" class="seg__btn is-active" data-method="phone" aria-pressed="true"
-                            data-i18n="mobile" placeholder="Ο αριθμός κινητού σου...">Κινητό</button>
+                            data-i18n="mobile">Κινητό</button>
                         <button type="button" class="seg__btn" data-method="email" aria-pressed="false"
                             data-i18n="email">Email</button>
                     </div>
@@ -60,8 +60,10 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+    <script src="scripts/vendor/qrcodejs.min.js"></script>
 
+    <!-- Optional deployment override: point the page at its API without editing scripts/config.js,
+         e.g. <script>window.AMULOCK_API_URL = 'https://api.example.com/api/v1';</script> -->
     <script src="scripts/config.js"></script>
     <script src="scripts/api.js"></script>
     <script src="scripts/loader.js"></script>
