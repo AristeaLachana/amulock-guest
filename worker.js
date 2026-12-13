@@ -17,7 +17,7 @@
 // The <script> tag the API URL is injected in front of. If index.html ever
 // drops this tag, the worker logs an error and serves the page unmodified —
 // scripts/config.js then falls back to DEFAULT_API_URL (the local API).
-const CONFIG_SCRIPT_TAG = '<script src="scripts/config.js"></script>';
+const CONFIG_SCRIPT_TAG = '<script src="/scripts/config.js"></script>';
 
 export default {
     async fetch(request, env) {
@@ -56,9 +56,13 @@ async function serveApp(request, env, url) {
 
     const apiUrl = env.AMULOCK_API_URL;
     if (apiUrl) {
-        const override = `<script>window.AMULOCK_API_URL = ${JSON.stringify(apiUrl)};</script>`;
+        // JSON.stringify leaves "<" as-is, so a value containing "</script>"
+        // would break out of the injected tag — escape it. The replacer
+        // function keeps "$&"-style patterns in the value literal.
+        const json = JSON.stringify(apiUrl).replace(/</g, "\\u003c");
+        const override = `<script>window.AMULOCK_API_URL = ${json};</script>`;
         if (html.includes(CONFIG_SCRIPT_TAG)) {
-            html = html.replace(CONFIG_SCRIPT_TAG, `${override}\n    ${CONFIG_SCRIPT_TAG}`);
+            html = html.replace(CONFIG_SCRIPT_TAG, () => `${override}\n    ${CONFIG_SCRIPT_TAG}`);
         } else {
             console.error("[worker] scripts/config.js tag not found in index.html — API URL not injected");
         }
