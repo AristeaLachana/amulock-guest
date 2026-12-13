@@ -8,7 +8,7 @@ button.addEventListener('click', () => {
     // Clear previous QR code
   qr.innerHTML = '';
 
-  qrcode = new QRCode(qr, {
+  new QRCode(qr, {
     text: url,
     width: 128,
     height: 128,
