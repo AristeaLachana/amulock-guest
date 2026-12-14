@@ -9,6 +9,7 @@ const qr = document.getElementById("qrcode");
 let method = "phone";
 let lang = getStartLanguage();
 let venueName = "";
+let venueId = null; // UUID the claim is made against; null until the venue lookup succeeds
 
 // Which language to start with: saved choice, else the phone's language, else English
 function getStartLanguage() {
@@ -60,8 +61,10 @@ function applyLanguage() {
     input.placeholder = method === "phone" ? t("placeholderMobile") : t("placeholderEmail");
     noteInput.placeholder = t("placeholderNote");
 
-    // The venue line is built by hand (no data-i18n), so refresh it here too
+    // The venue line and the claim status line are built by hand (no
+    // data-i18n), so refresh them here too
     renderVenue();
+    renderClaimStatus();
 
     // Highlight the active language button
     langBtns.forEach((b) => {
@@ -140,12 +143,64 @@ function generateQR(guestToken) {
     });
 }
 
-function showTicket(guestToken) {
+function showTicket(claim) {
     // Generate the QR first: if the library is missing this throws while the
     // form is still visible, so the submit handler can show the error there.
-    generateQR(guestToken);
+    generateQR(claim.guestToken);
     form.hidden = true;
     document.getElementById("ticket").hidden = false;
+    startClaimPolling(claim);
+}
+
+// ---------- Claim status (ticket screen) ----------
+// GET /guest/claims/{guestToken} is polled so the guest sees drop-off and pickup
+// happen. collected/unclaimed (and a claim deleted on event close) are final.
+const CLAIM_POLL_MS = 10000;
+const CLAIM_STATUS_KEYS = {
+    pending: "claimPending",
+    stored: "claimStored",
+    collected: "claimCollected",
+    unclaimed: "claimUnclaimed",
+};
+const FINAL_CLAIM_KEYS = ["claimCollected", "claimUnclaimed", "claimGone"];
+
+let claimStatus = ""; // dictionary key of the current status ("" before submit)
+let claimTimer = null;
+
+function renderClaimStatus() {
+    document.getElementById("ticket-status").textContent = claimStatus ? t(claimStatus) : "";
+}
+
+function setClaimStatus(key) {
+    claimStatus = key;
+    renderClaimStatus();
+    if (FINAL_CLAIM_KEYS.includes(key)) stopClaimPolling();
+}
+
+function stopClaimPolling() {
+    if (claimTimer) clearInterval(claimTimer);
+    claimTimer = null;
+}
+
+function startClaimPolling(claim) {
+    stopClaimPolling();
+    setClaimStatus(CLAIM_STATUS_KEYS[claim.status] || "claimPending");
+    if (FINAL_CLAIM_KEYS.includes(claimStatus)) return;
+
+    claimTimer = setInterval(async () => {
+        let fresh;
+        try {
+            fresh = await getClaim(claim.guestToken);
+        } catch (err) {
+            // pending claims are deleted when the event closes; a network blip
+            // or timeout just waits for the next poll
+            if (err instanceof ApiError && err.code === "ClaimNotFoundError") {
+                setClaimStatus("claimGone");
+            }
+            return;
+        }
+        setClaimStatus(CLAIM_STATUS_KEYS[fresh.status] || "claimPending");
+    }, CLAIM_POLL_MS);
 }
 
 function renderVenue() {
@@ -170,9 +225,15 @@ form.addEventListener("submit", async (e) => {
     submitBtn.classList.add("is-loading");
 
     try {
-        const result = await sendContact(method, value, VENUE_TOKEN, note);
+        // claims need the venue's id; if the startup lookup failed or is still
+        // in flight, retry it here instead of sending a claim that can't work
+        if (!venueId) {
+            showVenue(await getVenueInfo(VENUE_TOKEN));
+        }
+
+        const result = await sendContact(method, value, venueId, note);
         if (!result.guestToken) throw new Error("No guestToken in response");
-        showTicket(result.guestToken);
+        showTicket(result);
     } catch (err) {
         console.error("Submit failed:", err);
         showError(messageFor(err));
@@ -184,6 +245,7 @@ form.addEventListener("submit", async (e) => {
 // ---------- Start ----------
 applyLanguage();
 function showVenue(info) {
+    venueId = info.venueId ?? null;
     venueName = info.venueName ?? "";
     renderVenue();
 }

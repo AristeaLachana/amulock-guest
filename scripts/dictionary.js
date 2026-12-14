@@ -20,6 +20,11 @@ const TEXT = {
         privacy: "We only use your details to notify you if something is left behind.",
         ticketTitle: "You're all set!",
         ticketText: "Show this code at the counter.",
+        claimPending: "We haven't received your item yet.",
+        claimStored: "Your item is safe at the cloakroom.",
+        claimCollected: "Your item has been returned to you. Enjoy!",
+        claimUnclaimed: "The event is over and your item is still with us — please contact the venue.",
+        claimGone: "This code is no longer active.",
         welcome: "Welcome to ",
     },
     el: {
@@ -42,6 +47,11 @@ const TEXT = {
         privacy: "Χρησιμοποιούμε τα στοιχεία σου μόνο για να σε ειδοποιήσουμε αν ξεχάσεις κάτι.",
         ticketTitle: "Όλα έτοιμα!",
         ticketText: "Δείξε αυτόν τον κωδικό στον πάγκο.",
+        claimPending: "Δεν έχουμε παραλάβει ακόμη κάποιο είδος σου.",
+        claimStored: "Το είδος σου φυλάσσεται ασφαλώς στη φύλαξη.",
+        claimCollected: "Το είδος σου σου παραδόθηκε. Καλό βράδυ!",
+        claimUnclaimed: "Η βραδιά τελείωσε και το είδος σου είναι ακόμη μαζί μας — επικοινώνησε με τον χώρο.",
+        claimGone: "Αυτός ο κωδικός δεν ισχύει πλέον.",
         welcome: "Καλώς ορίσατε στο ",
     },
 };

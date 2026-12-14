@@ -55,8 +55,9 @@ async function getVenueInfo(venueToken) {
     });
 }
 
-// when submit-btn is clicked
-async function sendContact(contactType, contact, venueToken, note) {
+// when submit-btn is clicked: claims are made against the venue's id (UUID),
+// not its token — get it from getVenueInfo first
+async function sendContact(contactType, contact, venueId, note) {
     const url = `${CONFIG.API_URL}/guest/claims`;
 
     return requestJson(url, {
@@ -68,8 +69,18 @@ async function sendContact(contactType, contact, venueToken, note) {
         body: JSON.stringify({
             contactType: contactType,
             contact: contact,
-            venueToken: venueToken,
+            venueId: venueId,
             note: note || null, // "" → null; the server would normalize anyway
         }),
+    });
+}
+
+// when the ticket screen is up: the guest's claim, polled for status changes
+async function getClaim(guestToken) {
+    const url = `${CONFIG.API_URL}/guest/claims/${encodeURIComponent(guestToken)}`;
+
+    return requestJson(url, {
+        method: "GET",
+        headers: { "ngrok-skip-browser-warning": "true" },
     });
 }

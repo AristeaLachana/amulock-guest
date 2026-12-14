@@ -51,13 +51,15 @@
                         maxlength="500"></textarea>
                     <p class="form-error" id="form-error" role="alert"></p>
                     <button class="submit-btn" id="submit-btn" type="submit" data-i18n="submit">Υποβολή</button>
-                    <p class="privacy" data-i18n="privacy"></p>
+                   
                 </form>
 
                 <section class="card ticket" id="ticket" hidden>
                     <h2 data-i18n="ticketTitle"></h2>
                     <div class="ticket__qr" id="qrcode"></div>
                     <p class="lead" data-i18n="ticketText"></p>
+                    <!-- filled in by startClaimPolling() as the claim's status changes -->
+                    <p class="ticket__status" id="ticket-status"></p>
                 </section>
             </div>
         </div>

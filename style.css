@@ -324,6 +324,12 @@ input {
     display: block;
 }
 
+.ticket__status {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--details);
+}
+
 /* ---------- Loading screen ---------- */
 .loader {
     position: fixed;
