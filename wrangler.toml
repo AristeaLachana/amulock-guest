@@ -23,3 +23,8 @@ binding = "ASSETS"
 # worker.js. /index.html needs no entry — the asset layer already redirects
 # it to /.
 run_worker_first = ["/", "/venue", "/venue/*", "/counter", "/counter/*"]
+
+# Workers Logs: the worker's console.error (config tag missing in index.html, so no API
+# URL injected) lands there instead of nowhere.
+[observability]
+enabled = true

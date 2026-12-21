@@ -4,20 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
     <title>Amulock - Guest Registration</title>
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
     <meta name="theme-color" content="#171a22">
     <meta name="format-detection" content="telephone=no">
     <link rel="stylesheet" href="/style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/manrope-greek.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 
 <body>
     <div class="loader" id="loader">
         <img src="/icons/logo-full.png" alt="Amulock" class="loader__logo" width="150">
     </div>
+
+    <!-- JS off: the loader above never clears and the form does nothing — say so instead -->
+    <noscript>
+        <div class="noscript">
+            <p>This page needs JavaScript to run. / Αυτή η σελίδα χρειάζεται JavaScript για να λειτουργήσει.</p>
+        </div>
+    </noscript>
 
     <div class="landing" id="landing">
         <div class="landing_inner">
@@ -26,7 +33,7 @@
                     <img src="/icons/logo-mark.png" alt="" class="brand__mark">
                     <span class="brand__name">Amulock</span>
                 </div>
-                <div class="seg seg--lang" role="group" aria-label="Language">
+                <div class="seg seg--lang" role="group" aria-label="Γλώσσα" data-i18n-aria="langLabel">
                     <button type="button" class="seg__btn" data-lang="el" aria-pressed="false">ΕΛ</button>
                     <button type="button" class="seg__btn is-active" data-lang="en" aria-pressed="true">EN</button>
                 </div>
@@ -38,28 +45,31 @@
                     <!-- novalidate turns off browser's error bubbles, so we show our own message in the form -->
                     <h2 data-i18n="title">Μην ξεχνάς τίποτα πίσω!</h2>
                     <p data-i18n="lead">Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.</p>
-                    <div class="seg seg--method" role="group" aria-label="Contact Method">
+                    <p class="offer" id="form-offer"></p>
+                    <div class="seg seg--method" role="group" aria-label="Τρόπος επικοινωνίας" data-i18n-aria="methodLabel">
                         <button type="button" class="seg__btn is-active" data-method="phone" aria-pressed="true"
                             data-i18n="mobile">Κινητό</button>
                         <button type="button" class="seg__btn" data-method="email" aria-pressed="false"
                             data-i18n="email">Email</button>
                     </div>
                     <label class="sr-only" for="info" data-i18n="inputLabel"></label>
-                    <input class="input-form" type="tel" id="info" name="info" inputmode="tel" autocomplete="tel">
+                    <input class="input-form" type="tel" id="info" name="info" inputmode="tel" autocomplete="tel" maxlength="254">
                     <label class="sr-only" for="note" data-i18n="noteLabel"></label>
                     <textarea class="input-form input-form--note" id="note" name="note" rows="2"
-                        maxlength="500"></textarea>
+                        maxlength="500" autocomplete="off"></textarea>
                     <p class="form-error" id="form-error" role="alert"></p>
                     <button class="submit-btn" id="submit-btn" type="submit" data-i18n="submit">Υποβολή</button>
-                   
+                    <p class="privacy" data-i18n="privacy"></p>
                 </form>
 
                 <section class="card ticket" id="ticket" hidden>
-                    <h2 data-i18n="ticketTitle"></h2>
+                    <h2 data-i18n="ticketTitle" tabindex="-1"></h2>
                     <div class="ticket__qr" id="qrcode"></div>
                     <p class="lead" data-i18n="ticketText"></p>
+                    <p class="offer" id="ticket-offer"></p>
                     <!-- filled in by startClaimPolling() as the claim's status changes -->
                     <p class="ticket__status" id="ticket-status"></p>
+                    <button type="button" class="ticket__again" id="ticket-again" data-i18n="ticketAgain" hidden></button>
                 </section>
             </div>
         </div>

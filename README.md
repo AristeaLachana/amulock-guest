@@ -12,14 +12,24 @@ bundler, or package manager. It is deployed as a Cloudflare Worker at
 ## How it works
 
 1. The guest opens a link that contains a **venue token**, e.g.
-   `https://guest.amulock.app/venue/v_MU8HULy0KgbZ9XlCzz8mqQ`.
-2. The page calls the API to fetch the venue's name and shows a welcome message.
+   `https://amulock-guest.aristealachana.workers.dev/venue/v_MU8HULy0KgbZ9XlCzz8mqQ`.
+2. The page calls the API to fetch the venue's name and shows a welcome message,
+   plus the venue's current offer text if it has one.
 3. The guest enters a mobile number or email address (client-side validation:
    10–15 digits for phone, standard email format).
 4. On submit, the contact details are sent to the API, which responds with a
    **guest token**.
 5. The page replaces the form with a QR code of that token — the guest shows it
-   at the counter.
+   at the counter. This **ticket** polls `GET /guest/claims/{guestToken}` so the
+   status line follows the item (pending → stored → collected): immediately, then
+   every 10 s for the first two minutes, then every 30 s, and never while the tab
+   is hidden.
+
+The ticket is kept in `sessionStorage` for the tab, so a reload or a restored tab
+brings it back instead of making the guest register again (the API has no dedupe,
+so that would be a second pending claim). It is cleared once the item is
+collected or the claim is gone; a new tab still starts at the form. Once polling
+has stopped, a **Register another item** button returns to the form.
 
 The page is bilingual (**Greek / English**). The initial language is picked from
 a saved choice in `localStorage`, then the browser language, falling back to
@@ -53,12 +63,14 @@ Notes:
 - Assets use absolute paths (`/style.css`, `/icons/...`), so opening
   `index.html` directly via `file://` breaks styles and API calls.
 - Without a token, the form is disabled and shows the `errorNoVenue` message.
-  The API validates tokens against `^[vc]_[A-Za-z0-9_-]{22}$`, so short
-  placeholders like `c_abc123` return 422.
+  Tokens are validated against `^[vc]_[A-Za-z0-9_-]{22}$` (the API's rule, checked
+  up front as `TOKEN_PATTERN` in `scripts/config.js`), so a malformed link such as
+  `c_abc123` shows `errorVenueNotFound` without a 422 round trip.
 - The QR code library ([qrcodejs]) is vendored at
   `scripts/vendor/qrcodejs.min.js` (no CDN), so QR generation works without
-  internet access; only the Manrope font comes from Google Fonts and falls
-  back gracefully.
+  internet access. The Manrope font is self-hosted too (`fonts/`, under the
+  SIL Open Font License — see `fonts/OFL.txt`), so the page makes no
+  third-party requests at all.
 
 ## Deploy
 
@@ -76,9 +88,14 @@ static upload can't:
   `scripts/config.js` runs, pointing the deployed page at
   `https://api-dev.amulock.com/api/v1` (the API's CORS allowlist includes this
   page's origin).
+- **Security headers on that HTML** — a Content-Security-Policy (the injected
+  override is allowed by its hash; everything else loads from this origin and
+  the one API), `nosniff`, frame denial, `no-referrer`, `noindex` and HSTS.
+  Static assets can't set headers through the worker, so `_headers` (read by
+  Workers, never served) adds `X-Content-Type-Options: nosniff` to those.
 
-`.assetsignore` keeps repo-only files (worker code, this README, the QR
-sandbox, …) out of the upload.
+`.assetsignore` keeps repo-only files (worker code, docs, secrets and editor
+files, the QR sandbox, …) out of the upload.
 
 Deploy the current files:
 
@@ -101,16 +118,18 @@ is the guest origin the local API's CORS allowlist accepts.
 
 ```
 index.html          Entry point / guest form
-style.css           All styling
-worker.js           Cloudflare Worker: /venue/<token> routing, /counter/ redirect, API URL injection
-wrangler.toml       Worker config (name, assets, AMULOCK_API_URL var)
+style.css           All styling (incl. the self-hosted @font-face rules)
+_headers            Response headers for static assets (nosniff); read by Workers, never served
+worker.js           Cloudflare Worker: /venue/<token> routing, /counter/ redirect, API URL injection, HTML security headers + CSP
+wrangler.toml       Worker config (name, assets, AMULOCK_API_URL var, observability)
 .assetsignore       Repo files kept out of the asset upload
+fonts/              Manrope (Greek + Latin woff2 subsets) and its OFL.txt licence
 scripts/
-  config.js         API base URL setting + venue-token extraction from the URL
-  api.js            GET venue info, POST contact details
+  config.js         API base URL setting, venue-token extraction + TOKEN_PATTERN validation
+  api.js            GET venue info, POST contact details, GET claim status
   loader.js         Splash-screen handling
   dictionary.js     All user-facing strings (TEXT.el / TEXT.en)
-  app.js            Page logic: language, validation, submit, QR ticket
+  app.js            Page logic: language, validation, submit, QR ticket, claim persistence (sessionStorage) + status polling
   qrcode.js         Used only by pages/test.html (QR sandbox)
   vendor/
     qrcodejs.min.js Vendored QR code library (global `QRCode`)
@@ -137,26 +156,36 @@ The API base URL is resolved in `scripts/config.js` when the page loads:
    local amulock-api at `http://localhost:5000/api/v1`.
 
 Values must be absolute http(s) URLs or same-origin paths starting with `/`
-(for when the page is served behind the API's reverse proxy); anything else
-is ignored with a console warning. Trailing slashes are stripped. The
-backend's CORS allowlist must include the origin the page is served from.
+(for when the page is served behind the API's reverse proxy — but not `//` or
+`/\`, which a browser treats as protocol-relative); anything else is ignored
+with a console warning. Trailing slashes are stripped. The backend's CORS
+allowlist must include the origin the page is served from.
+
+One caveat under the deployed CSP: only the worker-injected override may run as
+an inline script (it is allowed by hash). A hand-written `<script>` like the one
+above would be blocked when served by the worker — it only works on a plain
+static server, which sends no CSP. To point the deployed shape at another API,
+pass the value through the var instead:
+`npx wrangler dev --var AMULOCK_API_URL:https://api.example.com/api/v1`.
 
 API calls send an `ngrok-skip-browser-warning` header, because the backend may
 be tunnelled via ngrok — keep it.
 
 ### API endpoints used
 
-| Method | Path                        | Purpose                        |
-| ------ | --------------------------- | ------------------------------ |
-| GET    | `/guest/venues/{token}`     | Fetch venue info by token      |
-| POST   | `/guest/claims`             | Submit contact, get guest token |
+| Method | Path                         | Purpose                               |
+| ------ | ---------------------------- | ------------------------------------- |
+| GET    | `/guest/venues/{token}`      | Fetch venue info by token             |
+| POST   | `/guest/claims`              | Submit contact, get guest token       |
+| GET    | `/guest/claims/{guestToken}` | Poll a claim's status (ticket screen) |
 
 ## Conventions
 
 - All user-facing strings live in `scripts/dictionary.js` (`TEXT.el` /
-  `TEXT.en`) and are wired in HTML via `data-i18n` attributes. Any new string
-  must be added to **both** languages, or `applyLanguage()` will set it to
-  `undefined`.
+  `TEXT.en`) and are wired in HTML via `data-i18n` attributes (`data-i18n-aria`
+  for `aria-label`s; `pageTitle` sets the `<title>`). Any new string must be
+  added to **both** languages — a missing one leaves the element empty and
+  logs a warning in the console.
 - Markup defaults to Greek text as a placeholder; `app.js` replaces it at
   startup via the dictionary.
 - `pages/test.html` + `scripts/qrcode.js` are a standalone QR-generation

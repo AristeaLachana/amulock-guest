@@ -1,6 +1,10 @@
 // Fallback API base URL: the local amulock-api (its Swagger UI is at http://localhost:5000/docs).
 const DEFAULT_API_URL = 'http://localhost:5000/api/v1';
 
+// Tokens as the API validates them (app/utils/tokens.py); app.js uses it to say "this link
+// isn't valid" without a 422 round trip.
+const TOKEN_PATTERN = /^[vc]_[A-Za-z0-9_-]{22}$/;
+
 const CONFIG = {
     API_URL: resolveApiUrl()
 };
@@ -30,7 +34,9 @@ function normalizeApiUrl(value) {
         const url = new URL(trimmed);
         return url.protocol === 'http:' || url.protocol === 'https:' ? trimmed : '';
     } catch (err) {
-        return trimmed.startsWith('/') ? trimmed : '';
+        // A same-origin path starts with "/" but never "//" or "/\": a browser treats those as
+        // protocol-relative, which would leave the origin.
+        return /^\/[^/\\]/.test(trimmed) ? trimmed : '';
     }
 }
 
@@ -38,7 +44,15 @@ function normalizeApiUrl(value) {
 function getVenueToken() {
     const parts = location.pathname.split("/").filter(Boolean);
     const i = parts.indexOf("venue");
-    if (i !== -1 && parts[i + 1]) return decodeURIComponent(parts[i + 1]);
+    if (i !== -1 && parts[i + 1]) {
+        try {
+            return decodeURIComponent(parts[i + 1]);
+        } catch (err) {
+            // "%E0%A4%A" and friends throw URIError; return the raw segment so the
+            // token check can reject it instead of killing app.js at startup
+            return parts[i + 1];
+        }
+    }
 
     // ?venue=<token> is the current query form; ?counter=<token> is the legacy
     // alias, kept so old bookmarks and local-test URLs keep working.

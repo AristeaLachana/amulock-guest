@@ -1,2 +1,15 @@
 # wrangler local dev state (npx wrangler dev)
 .wrangler/
+
+# local secrets (npx wrangler dev reads .dev.vars) and files editors/OSes drop in
+# the repo root — never commit these
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+*.log
+*.swp

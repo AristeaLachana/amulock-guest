@@ -15,6 +15,8 @@
 //      scripts/config.js runs. That is the deployment override documented in
 //      index.html: it points the page at its API without editing config.js,
 //      and can be changed per deployment.
+//   3. Security headers on that HTML, CSP included — static assets can't set
+//      response headers from here; _headers covers those (nosniff only).
 
 // The <script> tag the API URL is injected in front of. If index.html ever
 // drops this tag, the worker logs an error and serves the page unmodified —
@@ -80,13 +82,15 @@ async function serveApp(request, env, url) {
 
     let html = await asset.text();
 
+    let inlineScript = null; // the injected override, kept for the CSP hash
     const apiUrl = env.AMULOCK_API_URL;
     if (apiUrl) {
         // JSON.stringify leaves "<" as-is, so a value containing "</script>"
         // would break out of the injected tag — escape it. The replacer
         // function keeps "$&"-style patterns in the value literal.
         const json = JSON.stringify(apiUrl).replace(/</g, "\\u003c");
-        const override = `<script>window.AMULOCK_API_URL = ${json};</script>`;
+        inlineScript = `window.AMULOCK_API_URL = ${json};`;
+        const override = `<script>${inlineScript}</script>`;
         if (html.includes(CONFIG_SCRIPT_TAG)) {
             html = html.replace(CONFIG_SCRIPT_TAG, () => `${override}\n    ${CONFIG_SCRIPT_TAG}`);
         } else {
@@ -94,14 +98,52 @@ async function serveApp(request, env, url) {
         }
     }
 
-    // The body was modified, so the asset's etag no longer describes it:
-    // serve the page uncached, so an AMULOCK_API_URL change reaches guests
-    // on the next load.
-    return new Response(request.method === "HEAD" ? null : html, {
-        status: 200,
-        headers: {
-            "content-type": "text/html; charset=utf-8",
-            "cache-control": "no-cache",
-        },
-    });
+    const headers = {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-cache", // the body was modified: the asset's etag no longer describes it
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer", // the API authenticates by token; no referrer needed
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-robots-tag": "noindex",
+        "content-security-policy": await contentSecurityPolicy(apiUrl, inlineScript),
+    };
+    if (url.protocol === "https:") {
+        headers["strict-transport-security"] = "max-age=31536000; includeSubDomains";
+    }
+
+    // Served uncached, so an AMULOCK_API_URL change reaches guests on the next load.
+    return new Response(request.method === "HEAD" ? null : html, { status: 200, headers });
+}
+
+// The page loads everything from this origin and talks to one API. Its single inline script
+// is the API URL override above, allowed by its hash so no other inline script can run. A
+// hand-written inline override in index.html would be blocked under this policy: pass the
+// value through AMULOCK_API_URL instead.
+async function contentSecurityPolicy(apiUrl, inlineScript) {
+    let scriptSrc = "'self'";
+    if (inlineScript) {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(inlineScript));
+        scriptSrc += " 'sha256-" + btoa(String.fromCharCode(...new Uint8Array(digest))) + "'";
+    }
+
+    let connectSrc = "'self'";
+    if (apiUrl) {
+        try {
+            connectSrc += " " + new URL(apiUrl).origin; // a same-origin path ("/api/v1") throws: 'self' covers it
+        } catch (err) {}
+    }
+
+    return [
+        "default-src 'self'",
+        `script-src ${scriptSrc}`,
+        "style-src 'self'",
+        "font-src 'self'",
+        "img-src 'self' data:", // the QR code is a data: URL image
+        `connect-src ${connectSrc}`,
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'", // the Venue app only links here (no iframe)
+    ].join("; ");
 }

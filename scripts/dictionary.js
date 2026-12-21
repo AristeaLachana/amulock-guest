@@ -26,6 +26,10 @@ const TEXT = {
         claimUnclaimed: "The event is over and your item is still with us — please contact the venue.",
         claimGone: "This code is no longer active.",
         welcome: "Welcome to ",
+        ticketAgain: "Register another item",
+        langLabel: "Language",
+        methodLabel: "Contact method",
+        pageTitle: "Amulock - Guest registration",
     },
     el: {
         title: "Μην ξεχνάς τίποτα πίσω!",
@@ -52,6 +56,10 @@ const TEXT = {
         claimCollected: "Το είδος σου σου παραδόθηκε. Καλό βράδυ!",
         claimUnclaimed: "Η βραδιά τελείωσε και το είδος σου είναι ακόμη μαζί μας — επικοινώνησε με τον χώρο.",
         claimGone: "Αυτός ο κωδικός δεν ισχύει πλέον.",
-        welcome: "Καλώς ορίσατε στο ",
+        welcome: "Καλώς ορίσατε — ", // "στο X!" would assume a neuter venue name; the dash form works for any
+        ticketAgain: "Καταχώρηση άλλου αντικειμένου",
+        langLabel: "Γλώσσα",
+        methodLabel: "Τρόπος επικοινωνίας",
+        pageTitle: "Amulock - Καταχώρηση επισκέπτη",
     },
 };

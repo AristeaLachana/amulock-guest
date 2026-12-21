@@ -11,6 +11,27 @@
     --safe-right: env(safe-area-inset-right, 0px);
 }
 
+/* ---------- Manrope (self-hosted, OFL — fonts/OFL.txt) ---------- */
+/* Variable font, the Greek and Latin subsets of Google Fonts' v23 (the only scripts on the
+   page). unicode-range makes the browser fetch a file only when its characters are used. */
+@font-face {
+    font-family: "Manrope";
+    font-style: normal;
+    font-weight: 500 800;
+    font-display: swap;
+    src: url("/fonts/manrope-greek.woff2") format("woff2");
+    unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+    font-family: "Manrope";
+    font-style: normal;
+    font-weight: 500 800;
+    font-display: swap;
+    src: url("/fonts/manrope-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---------- Base ---------- */
 *,
 *::before,
@@ -30,7 +51,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
     font: inherit;
 }
 
@@ -105,6 +127,7 @@ input {
 }
 
 .seg__btn {
+    min-height: 44px; /* touch target */
     border: 0;
     border-radius: 999px;
     padding: 8px 14px;
@@ -131,13 +154,11 @@ input {
 /* Toggle inside the form */
 .form .seg--method {
     width: 100%;
-    /* use max-width: 155px; instead for a small toggle */
     margin-top: 4px;
     background: var(--basic);
 }
 
 .form .seg--method .seg__btn {
-    min-height: 44px;
     font-size: .9rem;
 }
 
@@ -205,6 +226,13 @@ input {
     color: rgba(244, 241, 234, .72);
 }
 
+/* the venue's offer text (event.offerText), on the form and on the ticket */
+.offer {
+    font-size: .9rem;
+    font-style: italic;
+    color: var(--details);
+}
+
 /* ---------- Input ---------- */
 .input-form {
     width: 100%;
@@ -230,7 +258,6 @@ input {
     min-height: 76px;
     padding: 14px 16px;
     line-height: 1.4;
-    font-family: inherit; /* textareas don't inherit the page font by default */
     resize: none;         /* keep the card layout stable */
 }
 
@@ -324,10 +351,30 @@ input {
     display: block;
 }
 
+.ticket__qr img {
+    width: 160px;   /* rendered at 320 (app.js QR_SIZE): sharp on 2x screens */
+    height: 160px;
+}
+
 .ticket__status {
     font-size: .9rem;
     font-weight: 600;
     color: var(--details);
+}
+
+/* shown once polling has stopped: the way back to the form */
+.ticket__again {
+    height: 48px;
+    border: 1.5px solid var(--details);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--details);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ticket__again:hover {
+    background: rgba(214, 183, 122, .15);
 }
 
 /* ---------- Loading screen ---------- */
@@ -364,6 +411,19 @@ input {
         opacity: 1;
         transform: scale(1);
     }
+}
+
+/* ---------- No JavaScript ---------- */
+.noscript {
+    position: fixed;
+    inset: 0;
+    z-index: 200; /* above the loader, which never goes away without JS */
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--basic);
+    color: var(--bg);
+    text-align: center;
 }
 
 /* ---------- Reduced motion ---------- */
