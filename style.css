@@ -151,6 +151,13 @@ textarea {
     color: var(--basic);
 }
 
+/* rapid taps on toggles and buttons shouldn't select their own labels */
+.seg,
+.submit-btn,
+.ticket__again {
+    user-select: none;
+}
+
 /* Toggle inside the form */
 .form .seg--method {
     width: 100%;
@@ -164,7 +171,6 @@ textarea {
 
 /* ---------- Card (form + ticket) ---------- */
 .form-container {
-    user-select: none;
     padding: 20px 32px calc(var(--safe-bottom) + 24px);
 }
 
