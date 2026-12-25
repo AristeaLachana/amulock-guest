@@ -26,7 +26,7 @@ function getStartLanguage() {
         const saved = localStorage.getItem("amulock-lang");
         if (saved && TEXT[saved]) return saved;
     } catch (err) {}
-    return navigator.language.startsWith("el") ? "el" : "en";
+    return (navigator.language || "").startsWith("el") ? "el" : "en";
 }
 
 // Short helper: t("title") gives the title in the current language
