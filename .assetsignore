@@ -12,6 +12,16 @@
 .env
 .env.*
 node_modules
+package.json
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+pnpm-lock.yaml
+bun.lock
+bun.lockb
+deno.lock
+.npmrc
+.netrc
 .vscode
 .idea
 .DS_Store
