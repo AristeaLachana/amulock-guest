@@ -330,7 +330,7 @@ textarea {
     font-size: .75rem;
     line-height: 1.5;
     text-align: center;
-    color: rgba(244, 241, 234, .5);
+    color: rgba(244, 241, 234, .55);
 }
 
 /* ---------- Ticket (after submit) ---------- */
