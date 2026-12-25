@@ -19,6 +19,7 @@ let lang = getStartLanguage();
 let venueName = "";
 let offerText = ""; // the open event's offer text, e.g. "Show your claim at the bar for a free shot"
 let venueId = null; // UUID the claim is made against; null until the venue lookup succeeds
+let venueInfoPromise = null; // the in-flight/done venue lookup, shared by startup and submit
 
 // Which language to start with: saved choice, else the phone's language, else English
 function getStartLanguage() {
@@ -352,7 +353,7 @@ form.addEventListener("submit", async (e) => {
         // claims need the venue's id; if the startup lookup failed or is still
         // in flight, retry it here instead of sending a claim that can't work
         if (!venueId) {
-            showVenue(await getVenueInfo(VENUE_TOKEN));
+            await ensureVenueInfo();
         }
 
         const result = await sendContact(method, value, venueId, note);
@@ -379,6 +380,16 @@ function showVenue(info) {
     renderOffer();
 }
 
+// One shared lookup: a fast submit reuses the startup request instead of racing a
+// duplicate. A failure resets the promise so the next submit retries fresh.
+function ensureVenueInfo() {
+    if (!venueInfoPromise) {
+        venueInfoPromise = getVenueInfo(VENUE_TOKEN).then(showVenue);
+        venueInfoPromise.catch(() => { venueInfoPromise = null; });
+    }
+    return venueInfoPromise;
+}
+
 if (!VENUE_TOKEN) {
     showError("errorNoVenue");
     submitBtn.disabled = true;
@@ -391,10 +402,8 @@ if (!VENUE_TOKEN) {
     // lookup still runs: the offer text lives on the ticket too.
     const saved = loadClaim();
     if (saved) showTicket({ guestToken: saved.guestToken, status: saved.status || "pending" });
-    getVenueInfo(VENUE_TOKEN)
-        .then(showVenue)
-        .catch((err) => {
-            console.error("Could not load venue info:", err);
-            showError(messageFor(err));
-        });
+    ensureVenueInfo().catch((err) => {
+        console.error("Could not load venue info:", err);
+        showError(messageFor(err));
+    });
 }
