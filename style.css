@@ -84,41 +84,50 @@ textarea {
     opacity: 1;
 }
 
-/* ---------- Header ---------- */
+/* ---------- Header: the venue landing's topbar (a slim 64px bar) ---------- */
 .header {
     background: var(--basic);
     border-bottom: 1px solid rgba(214, 183, 122, .25);
     user-select: none;
 }
 
-/* The bar's content shares the card's column: .card (440) + .form-container's side
-   padding (32 x 2), so the brand and the language toggle line up with the card's
-   edges at every width instead of pinning to the screen edges on wider screens. */
+/* The venue landing's bar: a centred 1152px column, 16px side padding (32px from tablets
+   up), with the notch inset added on top — the brand sits left, the language toggle right. */
 .header__inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 3vw;
-    max-width: 504px;
+    gap: 12px;
+    max-width: 1152px;
+    min-height: calc(64px + var(--safe-top));
     margin: 0 auto;
-    padding: calc(var(--safe-top) + 12px) 32px 12px;
+    padding: var(--safe-top) 16px 0;
 }
 
+@media (min-width: 768px) {
+    .header__inner {
+        padding-left: 32px;
+        padding-right: 32px;
+    }
+}
+
+/* 32px mark, 18px wide-tracked wordmark — at every width: the venue hides the name under
+   640px only to make room for its CTA, and this bar has none */
 .brand {
     display: flex;
     align-items: center;
-    gap: 2.5vw;
+    gap: 12px;
 }
 
 .brand__mark {
-    height: clamp(24px, 9vw, 34px);
+    height: 32px;
     width: auto;
 }
 
 .brand__name {
-    font-size: clamp(1rem, 5vw, 1.2rem);
+    font-size: 18px;
     font-weight: 800;
-    letter-spacing: .01em;
+    letter-spacing: .025em;
     color: var(--details);
 }
 
@@ -157,6 +166,28 @@ textarea {
 .seg__btn.is-active:hover {
     background: var(--details);
     color: var(--basic);
+}
+
+/* The header's toggle is the venue's compact LangToggle: a 32px pill with 12px labels.
+   The form's method toggle below keeps the full 44px-high buttons. */
+.seg--lang {
+    display: flex;
+    padding: 4px;
+}
+
+.seg--lang .seg__btn {
+    min-height: 0;
+    padding: 4px 12px;
+    font-size: .75rem;
+    line-height: 1rem;
+    position: relative;
+}
+
+/* the label is only 24px high — stretch the touch target to 44px without changing the look */
+.seg--lang .seg__btn::before {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
 }
 
 /* keyboard focus: a gold ring with a gap — reads on the dark pill and on the gold buttons */
