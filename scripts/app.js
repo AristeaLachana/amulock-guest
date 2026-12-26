@@ -55,6 +55,16 @@ function clearError() {
     errorEl.textContent = "";
 }
 
+// Errors about what the guest typed (errorMobile/errorEmail) clear as soon as they
+// edit the field or switch method; page-level errors (errorNoVenue,
+// errorVenueNotFound, errorCloakroomClosed, errorServer) describe the form itself
+// and must not be wiped by editing it.
+const INPUT_ERROR_KEYS = ["errorMobile", "errorEmail"];
+
+function clearInputError() {
+    if (INPUT_ERROR_KEYS.includes(currentErrorKey)) clearError();
+}
+
 // Only the two errors a guest can act on; everything else keeps the generic message
 function messageFor(err) {
     if (err instanceof ApiError) {
@@ -128,7 +138,7 @@ methodBtns.forEach((btn) => {
         input.placeholder = isPhone ? t("placeholderMobile") : t("placeholderEmail");
 
         input.value = "";
-        clearError();
+        clearInputError();
         input.focus();
     });
 });
@@ -139,7 +149,7 @@ input.addEventListener("input", () => {
         const cleaned = input.value.replace(/[^\d+\s()-]/g, "");
         if (cleaned !== input.value) input.value = cleaned; // only rewrite when something was stripped, so the caret doesn't jump
     }
-    clearError();
+    clearInputError();
 });
 
 // ---------- Validation ----------
