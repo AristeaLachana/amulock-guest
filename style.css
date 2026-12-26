@@ -86,14 +86,22 @@ textarea {
 
 /* ---------- Header ---------- */
 .header {
+    background: var(--basic);
+    border-bottom: 1px solid rgba(214, 183, 122, .25);
+    user-select: none;
+}
+
+/* The bar's content shares the card's column: .card (440) + .form-container's side
+   padding (32 x 2), so the brand and the language toggle line up with the card's
+   edges at every width instead of pinning to the screen edges on wider screens. */
+.header__inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 3vw;
-    padding: calc(var(--safe-top) + 12px) 20px 12px;
-    background: var(--basic);
-    border-bottom: 1px solid rgba(214, 183, 122, .25);
-    user-select: none;
+    max-width: 504px;
+    margin: 0 auto;
+    padding: calc(var(--safe-top) + 12px) 32px 12px;
 }
 
 .brand {
@@ -149,6 +157,14 @@ textarea {
 .seg__btn.is-active:hover {
     background: var(--details);
     color: var(--basic);
+}
+
+/* keyboard focus: a gold ring with a gap — reads on the dark pill and on the gold buttons */
+.seg__btn:focus-visible,
+.submit-btn:focus-visible,
+.ticket__again:focus-visible {
+    outline: 2px solid rgba(214, 183, 122, .6);
+    outline-offset: 2px;
 }
 
 /* rapid taps on toggles and buttons shouldn't select their own labels */

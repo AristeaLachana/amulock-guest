@@ -29,13 +29,15 @@
     <div class="landing" id="landing">
         <div class="landing_inner">
             <header class="header">
-                <div class="brand">
-                    <img src="/icons/logo-mark.png" alt="" class="brand__mark">
-                    <span class="brand__name">Amulock</span>
-                </div>
-                <div class="seg seg--lang" role="group" aria-label="Γλώσσα" data-i18n-aria="langLabel">
-                    <button type="button" class="seg__btn" data-lang="el" aria-pressed="false">ΕΛ</button>
-                    <button type="button" class="seg__btn is-active" data-lang="en" aria-pressed="true">EN</button>
+                <div class="header__inner">
+                    <div class="brand">
+                        <img src="/icons/logo-mark.png" alt="" class="brand__mark">
+                        <span class="brand__name">Amulock</span>
+                    </div>
+                    <div class="seg seg--lang" role="radiogroup" aria-label="Γλώσσα" data-i18n-aria="langLabel">
+                        <button type="button" class="seg__btn" role="radio" data-lang="el" aria-checked="false" tabindex="-1">ΕΛ</button>
+                        <button type="button" class="seg__btn is-active" role="radio" data-lang="en" aria-checked="true">EN</button>
+                    </div>
                 </div>
             </header>
 
@@ -46,10 +48,10 @@
                     <h2 data-i18n="title">Μην ξεχνάς τίποτα πίσω!</h2>
                     <p data-i18n="lead">Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.</p>
                     <p class="offer" id="form-offer"></p>
-                    <div class="seg seg--method" role="group" aria-label="Τρόπος επικοινωνίας" data-i18n-aria="methodLabel">
-                        <button type="button" class="seg__btn is-active" data-method="phone" aria-pressed="true"
+                    <div class="seg seg--method" role="radiogroup" aria-label="Τρόπος επικοινωνίας" data-i18n-aria="methodLabel">
+                        <button type="button" class="seg__btn is-active" role="radio" data-method="phone" aria-checked="true"
                             data-i18n="mobile">Κινητό</button>
-                        <button type="button" class="seg__btn" data-method="email" aria-pressed="false"
+                        <button type="button" class="seg__btn" role="radio" data-method="email" aria-checked="false" tabindex="-1"
                             data-i18n="email">Email</button>
                     </div>
                     <label class="sr-only" for="info" data-i18n="inputLabel"></label>

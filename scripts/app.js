@@ -2,8 +2,8 @@ const form = document.getElementById("submit-form");
 const input = document.getElementById("info");
 const noteInput = document.getElementById("note");
 const errorEl = document.getElementById("form-error");
-const methodBtns = document.querySelectorAll("[data-method]");
-const langBtns = document.querySelectorAll("[data-lang]");
+const methodBtns = [...document.querySelectorAll("[data-method]")];
+const langBtns = [...document.querySelectorAll("[data-lang]")];
 const qr = document.getElementById("qrcode");
 const submitBtn = document.getElementById("submit-btn");
 const venueNameEl = document.getElementById("venue-name");
@@ -74,6 +74,18 @@ function messageFor(err) {
     return "errorServer";
 }
 
+// ---------- Segmented toggles (.seg: language, contact method) ----------
+// The selected button of a .seg group: is-active, aria-checked, and the only one in
+// the Tab order — arrows move within the group
+function setSelected(btns, selected) {
+    btns.forEach((b) => {
+        const active = b === selected;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-checked", active);
+        b.tabIndex = active ? 0 : -1;
+    });
+}
+
 // ---------- Apply the current language to the page ----------
 function applyLanguage() {
     document.documentElement.lang = lang;
@@ -98,11 +110,7 @@ function applyLanguage() {
     renderClaimStatus();
 
     // Highlight the active language button
-    langBtns.forEach((b) => {
-        const active = b.dataset.lang === lang;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-pressed", active);
-    });
+    setSelected(langBtns, langBtns.find((b) => b.dataset.lang === lang));
 
     errorEl.textContent = currentErrorKey ? t(currentErrorKey) : "";
 
@@ -121,25 +129,47 @@ langBtns.forEach((btn) => {
 });
 
 // ---------- Switch between Mobile and Email ----------
+function setMethod(btn) {
+    method = btn.dataset.method;
+    setSelected(methodBtns, btn);
+
+    const isPhone = method === "phone";
+    input.type = isPhone ? "tel" : "email";
+    input.inputMode = isPhone ? "tel" : "email";
+    input.autocomplete = isPhone ? "tel" : "email";
+    input.placeholder = isPhone ? t("placeholderMobile") : t("placeholderEmail");
+
+    input.value = "";
+    clearInputError();
+}
+
 methodBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-        method = btn.dataset.method;
+        setMethod(btn);
+        input.focus(); // picking a method goes straight to the field
+    });
+});
 
-        methodBtns.forEach((b) => {
-            const active = b === btn; //value will be true or false
-            b.classList.toggle("is-active", active);
-            b.setAttribute("aria-pressed", active);
-        });
+// ---------- Arrow keys inside a .seg (a radiogroup: one Tab stop, arrows move in it) ----------
+// ← → ↑ ↓ step to the previous/next button (wrapping round), Home/End jump to the first/last.
+// The button is picked the way a click picks it, then takes focus: for the method group the
+// click moves focus to the input, the focus() right after brings it back to the radio.
+document.querySelectorAll(".seg").forEach((group) => {
+    group.addEventListener("keydown", (e) => {
+        const btns = [...group.querySelectorAll(".seg__btn")];
+        const current = btns.indexOf(e.target);
+        if (current === -1) return;
 
-        const isPhone = method === "phone";
-        input.type = isPhone ? "tel" : "email";
-        input.inputMode = isPhone ? "tel" : "email";
-        input.autocomplete = isPhone ? "tel" : "email";
-        input.placeholder = isPhone ? t("placeholderMobile") : t("placeholderEmail");
+        let next;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (current + 1) % btns.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (current - 1 + btns.length) % btns.length;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = btns.length - 1;
+        else return;
 
-        input.value = "";
-        clearInputError();
-        input.focus();
+        e.preventDefault(); // the arrows would scroll the page
+        btns[next].click();
+        btns[next].focus();
     });
 });
 
