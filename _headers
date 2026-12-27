@@ -1,0 +1,4 @@
+# Headers for the static assets (Workers reads this file, never serves it). The HTML
+# routes are built by worker.js, which sets their headers — CSP included — in code.
+/*
+  X-Content-Type-Options: nosniff

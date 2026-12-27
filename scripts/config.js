@@ -1,15 +1,60 @@
+// Fallback API base URL: the local amulock-api (its Swagger UI is at http://localhost:5000/docs).
+const DEFAULT_API_URL = 'http://localhost:5000/api/v1';
+
+// Tokens as the API validates them (app/utils/tokens.py); app.js uses it to say "this link
+// isn't valid" without a 422 round trip.
+const TOKEN_PATTERN = /^[vc]_[A-Za-z0-9_-]{22}$/;
+
 const CONFIG = {
-    API_URL: 'https://api-dev.amulock.com/api/v1' 
+    API_URL: resolveApiUrl()
 };
 
-// "/counter/c_abc123" -> "c_abc123"
-function getCounterToken() {
-    const parts = location.pathname.split("/").filter(Boolean);
-    const i = parts.indexOf("counter");
-    if (i !== -1 && parts[i + 1]) return decodeURIComponent(parts[i + 1]);
+// Decide which API this page talks to: window.AMULOCK_API_URL — set it in an inline
+// <script> in index.html BEFORE this file (in production worker.js injects it from
+// the AMULOCK_API_URL var in wrangler.toml) — or DEFAULT_API_URL above.
+function resolveApiUrl() {
+    const injected = normalizeApiUrl(window.AMULOCK_API_URL);
+    if (injected) return injected;
 
-    // for testing on Live Server: localhost:5500/index.html?counter=c_abc123
-    return new URLSearchParams(location.search).get("counter");
+    if (window.AMULOCK_API_URL) {
+        console.warn('[config] ignoring invalid AMULOCK_API_URL:', window.AMULOCK_API_URL);
+    }
+    return DEFAULT_API_URL;
 }
 
-const COUNTER_TOKEN = getCounterToken();
+// Keeps only usable values: absolute http(s) URLs (trailing slashes stripped, so
+// ".../api/v1/" doesn't become ".../api/v1//guest/..."), or same-origin paths such
+// as "/api/v1" for when the page is served behind the API's reverse proxy.
+// Returns "" for anything else.
+function normalizeApiUrl(value) {
+    if (typeof value !== 'string') return '';
+    const trimmed = value.trim().replace(/\/+$/, '');
+    if (!trimmed) return '';
+    try {
+        const url = new URL(trimmed);
+        return url.protocol === 'http:' || url.protocol === 'https:' ? trimmed : '';
+    } catch (err) {
+        // A same-origin path starts with "/" but never "//" or "/\": a browser treats those as
+        // protocol-relative, which would leave the origin.
+        return /^\/[^/\\]/.test(trimmed) ? trimmed : '';
+    }
+}
+
+// "/venue/v_MU8HULy0KgbZ9XlCzz8mqQ" -> "v_MU8HULy0KgbZ9XlCzz8mqQ". The path is
+// the only place a token is read from — no query parameter carries one.
+function getVenueToken() {
+    const parts = location.pathname.split("/").filter(Boolean);
+    const i = parts.indexOf("venue");
+    if (i !== -1 && parts[i + 1]) {
+        try {
+            return decodeURIComponent(parts[i + 1]);
+        } catch (err) {
+            // "%E0%A4%A" and friends throw URIError; return the raw segment so the
+            // token check can reject it instead of killing app.js at startup
+            return parts[i + 1];
+        }
+    }
+    return null;
+}
+
+const VENUE_TOKEN = getVenueToken();

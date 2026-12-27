@@ -11,6 +11,27 @@
     --safe-right: env(safe-area-inset-right, 0px);
 }
 
+/* ---------- Manrope (self-hosted, OFL — fonts/OFL.txt) ---------- */
+/* Variable font, the Greek and Latin subsets of Google Fonts' v23 (the only scripts on the
+   page). unicode-range makes the browser fetch a file only when its characters are used. */
+@font-face {
+    font-family: "Manrope";
+    font-style: normal;
+    font-weight: 500 800;
+    font-display: swap;
+    src: url("/fonts/manrope-greek.woff2") format("woff2");
+    unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+    font-family: "Manrope";
+    font-style: normal;
+    font-weight: 500 800;
+    font-display: swap;
+    src: url("/fonts/manrope-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---------- Base ---------- */
 *,
 *::before,
@@ -30,7 +51,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
     font: inherit;
 }
 
@@ -62,33 +84,50 @@ input {
     opacity: 1;
 }
 
-/* ---------- Header ---------- */
+/* ---------- Header: the venue landing's topbar (a slim 64px bar) ---------- */
 .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 3vw;
-    padding: calc(var(--safe-top) + 12px) 20px 12px;
     background: var(--basic);
     border-bottom: 1px solid rgba(214, 183, 122, .25);
     user-select: none;
 }
 
+/* The venue landing's bar: a centred 1152px column, 16px side padding (32px from tablets
+   up), with the notch inset added on top — the brand sits left, the language toggle right. */
+.header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 1152px;
+    min-height: calc(64px + var(--safe-top));
+    margin: 0 auto;
+    padding: var(--safe-top) 16px 0;
+}
+
+@media (min-width: 768px) {
+    .header__inner {
+        padding-left: 32px;
+        padding-right: 32px;
+    }
+}
+
+/* 32px mark, 18px wide-tracked wordmark — at every width: the venue hides the name under
+   640px only to make room for its CTA, and this bar has none */
 .brand {
     display: flex;
     align-items: center;
-    gap: 2.5vw;
+    gap: 12px;
 }
 
 .brand__mark {
-    height: clamp(24px, 9vw, 34px);
+    height: 32px;
     width: auto;
 }
 
 .brand__name {
-    font-size: clamp(1rem, 5vw, 1.2rem);
+    font-size: 18px;
     font-weight: 800;
-    letter-spacing: .01em;
+    letter-spacing: .025em;
     color: var(--details);
 }
 
@@ -105,6 +144,7 @@ input {
 }
 
 .seg__btn {
+    min-height: 44px; /* touch target */
     border: 0;
     border-radius: 999px;
     padding: 8px 14px;
@@ -128,22 +168,56 @@ input {
     color: var(--basic);
 }
 
+/* The header's toggle is the venue's compact LangToggle: a 32px pill with 12px labels.
+   The form's method toggle below keeps the full 44px-high buttons. */
+.seg--lang {
+    display: flex;
+    padding: 4px;
+}
+
+.seg--lang .seg__btn {
+    min-height: 0;
+    padding: 4px 12px;
+    font-size: .75rem;
+    line-height: 1rem;
+    position: relative;
+}
+
+/* the label is only 24px high — stretch the touch target to 44px without changing the look */
+.seg--lang .seg__btn::before {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+}
+
+/* keyboard focus: a gold ring with a gap — reads on the dark pill and on the gold buttons */
+.seg__btn:focus-visible,
+.submit-btn:focus-visible,
+.ticket__again:focus-visible {
+    outline: 2px solid rgba(214, 183, 122, .6);
+    outline-offset: 2px;
+}
+
+/* rapid taps on toggles and buttons shouldn't select their own labels */
+.seg,
+.submit-btn,
+.ticket__again {
+    user-select: none;
+}
+
 /* Toggle inside the form */
 .form .seg--method {
     width: 100%;
-    /* use max-width: 155px; instead for a small toggle */
     margin-top: 4px;
     background: var(--basic);
 }
 
 .form .seg--method .seg__btn {
-    min-height: 44px;
     font-size: .9rem;
 }
 
 /* ---------- Card (form + ticket) ---------- */
 .form-container {
-    user-select: none;
     padding: 20px 32px calc(var(--safe-bottom) + 24px);
 }
 
@@ -205,6 +279,13 @@ input {
     color: rgba(244, 241, 234, .72);
 }
 
+/* the venue's offer text (event.offerText), on the form and on the ticket */
+.offer {
+    font-size: .9rem;
+    font-style: italic;
+    color: var(--details);
+}
+
 /* ---------- Input ---------- */
 .input-form {
     width: 100%;
@@ -221,6 +302,16 @@ input {
 
 .input-form::placeholder {
     color: rgba(244, 241, 234, .4);
+}
+
+/* .input-form is built for <input> (fixed height, no vertical padding) —
+   the note textarea needs an override */
+.input-form--note {
+    height: auto;
+    min-height: 76px;
+    padding: 14px 16px;
+    line-height: 1.4;
+    resize: none;         /* keep the card layout stable */
 }
 
 .input-form:focus {
@@ -292,7 +383,7 @@ input {
     font-size: .75rem;
     line-height: 1.5;
     text-align: center;
-    color: rgba(244, 241, 234, .5);
+    color: rgba(244, 241, 234, .55);
 }
 
 /* ---------- Ticket (after submit) ---------- */
@@ -311,6 +402,32 @@ input {
 .ticket__qr img,
 .ticket__qr canvas {
     display: block;
+}
+
+.ticket__qr img {
+    width: 160px;   /* rendered at 320 (app.js QR_SIZE): sharp on 2x screens */
+    height: 160px;
+}
+
+.ticket__status {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--details);
+}
+
+/* shown once polling has stopped: the way back to the form */
+.ticket__again {
+    height: 48px;
+    border: 1.5px solid var(--details);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--details);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ticket__again:hover {
+    background: rgba(214, 183, 122, .15);
 }
 
 /* ---------- Loading screen ---------- */
@@ -347,6 +464,19 @@ input {
         opacity: 1;
         transform: scale(1);
     }
+}
+
+/* ---------- No JavaScript ---------- */
+.noscript {
+    position: fixed;
+    inset: 0;
+    z-index: 200; /* above the loader, which never goes away without JS */
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--basic);
+    color: var(--bg);
+    text-align: center;
 }
 
 /* ---------- Reduced motion ---------- */
