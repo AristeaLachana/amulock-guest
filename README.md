@@ -37,22 +37,20 @@ English. Guests can switch at any time with the ΕΛ / EN buttons.
 
 ## Run locally
 
-Serve the repo root with any static server on port **5174**:
+The venue token is read from the URL path (`/venue/<token>`), which only the
+worker's routing serves — so run the deployed shape locally:
 
 ```bash
-python3 -m http.server 5174
+npx wrangler dev --port 5174 --var AMULOCK_API_URL:http://localhost:5000/api/v1
 ```
 
-(or VS Code Live Server with its port set to 5174).
+and open <http://localhost:5174/venue/v_MU8HULy0KgbZ9XlCzz8mqQ> (the seeded
+"KAFENS" venue token for the local API).
 
-Then open the page with a venue token as a query parameter:
-
-```
-http://localhost:5174/index.html?venue=v_MU8HULy0KgbZ9XlCzz8mqQ
-```
-
-(the seeded "KAFENS" venue token for the local API; the legacy `?counter=` form
-is still accepted as an alias).
+A plain static server on port **5174** (`python3 -m http.server 5174`, or VS
+Code Live Server with its port set to 5174) still serves the page, but only in
+its no-token state — `/venue/<token>` 404s there, and no query parameter
+carries a token.
 
 Notes:
 
@@ -79,10 +77,8 @@ The page is served by a Cloudflare Worker, `amulock-guest`, at
 as static assets — no build step — and `worker.js` adds two things a plain
 static upload can't:
 
-- **`/venue/<token>` routing** — the production URL form serves the app at
-  that URL (the local-testing query forms `?venue=<token>` and the legacy
-  alias `?counter=<token>` work everywhere). Legacy `/counter/<token>` links
-  are 301-redirected to their `/venue/` equivalent.
+- **`/venue/<token>` routing** — the app is served at that URL; it is the only
+  form the page reads a token from (the asset layer alone would 404 there).
 - **API URL injection** — the `AMULOCK_API_URL` var from `wrangler.toml` is
   injected into the served HTML as `window.AMULOCK_API_URL` before
   `scripts/config.js` runs, pointing the deployed page at
@@ -105,14 +101,7 @@ npx wrangler deploy
 ```
 
 To preview the deployed shape locally — worker routing and injection
-included — against the local API:
-
-```bash
-npx wrangler dev --port 5174 --var AMULOCK_API_URL:http://localhost:5000/api/v1
-```
-
-then open <http://localhost:5174/venue/v_MU8HULy0KgbZ9XlCzz8mqQ>. Port 5174
-is the guest origin the local API's CORS allowlist accepts.
+included — use the `wrangler dev` command from [Run locally](#run-locally).
 
 ## Project structure
 
@@ -120,7 +109,7 @@ is the guest origin the local API's CORS allowlist accepts.
 index.html          Entry point / guest form
 style.css           All styling (incl. the self-hosted @font-face rules)
 _headers            Response headers for static assets (nosniff); read by Workers, never served
-worker.js           Cloudflare Worker: /venue/<token> routing, /counter/ redirect, API URL injection, HTML security headers + CSP
+worker.js           Cloudflare Worker: /venue/<token> routing, API URL injection, HTML security headers + CSP
 wrangler.toml       Worker config (name, assets, AMULOCK_API_URL var, observability)
 .assetsignore       Repo files kept out of the asset upload
 fonts/              Manrope (Greek + Latin woff2 subsets) and its OFL.txt licence

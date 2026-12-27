@@ -1,8 +1,8 @@
 // ---------- Texts for each language ----------
 const TEXT = {
     en: {
-        title: "Don't leave anything behind!",
-        lead: "Leave your mobile or email and we will let you know if you left any items behind.",
+        title: "Create your QR Ticket",
+        lead: "Add your contact details",
         mobile: "Mobile",
         email: "Email",
         placeholderMobile: "Your mobile number...",
@@ -32,8 +32,8 @@ const TEXT = {
         pageTitle: "Amulock - Guest registration",
     },
     el: {
-        title: "Μην ξεχνάς τίποτα πίσω!",
-        lead: "Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.",
+        title: "Δημιουργησε το QR εισητηριό σου",
+        lead: "Συμπλήρωσε τα στοιχεία επικοινωνίας σου.",
         mobile: "Κινητό",
         email: "Email",
         placeholderMobile: "Ο αριθμός κινητού σου...",
