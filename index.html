@@ -80,20 +80,31 @@
                 </form>
 
                 <!-- wallet-style combined view: the selected claim full-size as the hero,
-                     the tab's other claims as collapsed rows. The hero markup is static —
-                     app.js only updates its text nodes, so the QR element survives
-                     re-renders (only the ul is rebuilt). -->
+                     the tab's other claims as tag chips on a rail. The hero is the
+                     cloakroom tag itself — cream paper, punched hole + string, a big
+                     number, the QR tile — while its markup stays static: app.js only
+                     updates its text nodes, so the QR element survives re-renders
+                     (only the rail is rebuilt). -->
                 <section class="card tickets" id="tickets-card" hidden>
                     <h2 data-i18n="ticketsTitle" tabindex="-1"></h2>
-                    <div class="tickets__hero" id="tickets-hero">
-                        <p class="tickets__hero-item" id="hero-item" tabindex="-1"></p>
+                    <!-- the cloakroom tag: the № is decorative (aria-hidden) — the QR stays
+                         the real identifier; the stamp and the sentence below it fill in
+                         as the claim's status changes -->
+                    <div class="tag tag--hero" id="tickets-hero">
+                        <svg class="tag__string" viewBox="0 0 40 26" width="40" height="26" fill="none"
+                            stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                            <path d="M20 26 C 16 14, 8 10, 4 3"></path>
+                        </svg>
+                        <span class="tag__hole" aria-hidden="true"></span>
+                        <p class="tag__no" id="hero-no" aria-hidden="true"></p>
+                        <p class="tag__item" id="hero-item" tabindex="-1"></p>
                         <div class="ticket__qr" id="qrcode"></div>
                         <p class="lead" data-i18n="ticketText"></p>
                         <p class="offer" id="ticket-offer"></p>
-                        <!-- filled in by startClaimPolling() as the claim's status changes -->
+                        <p class="tag__stamp" id="hero-stamp"></p>
                         <p class="ticket__status" id="ticket-status"></p>
                     </div>
-                    <ul class="tickets__list" id="tickets-list"></ul>
+                    <div class="tag-rail" id="tickets-list"></div>
                     <!-- defensive: the view can only be reached with claims, so this stays
                          hidden unless a refresh just emptied it -->
                     <p class="lead" id="tickets-empty" data-i18n="ticketsEmpty" hidden></p>

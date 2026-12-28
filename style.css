@@ -5,6 +5,7 @@
     --bg: #f4f1ea;
     --surface: #232733;
     --ok: #7fb98a;
+    --details-ink: #866829; /* the gold as an ink readable on cream (4.6:1 on var(--bg)) — the claim tag's stamps and accents */
 
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -258,9 +259,14 @@ textarea {
 .seg__btn:focus-visible,
 .submit-btn:focus-visible,
 .ticket__again:focus-visible,
-.tickets-btn:focus-visible,
-.tickets__row:focus-visible {
+.tickets-btn:focus-visible {
     outline: 2px solid rgba(214, 183, 122, .6);
+    outline-offset: 2px;
+}
+
+/* the tag chip is cream: the gold ring above would wash out on it, so it gets the ink */
+.tag--chip:focus-visible {
+    outline: 2px solid var(--details-ink);
     outline-offset: 2px;
 }
 
@@ -269,7 +275,7 @@ textarea {
 .submit-btn,
 .ticket__again,
 .tickets-btn,
-.tickets__row {
+.tag--chip {
     user-select: none;
 }
 
@@ -454,20 +460,131 @@ textarea {
     color: rgba(244, 241, 234, .55);
 }
 
-/* ---------- Tickets hero (the selected claim, full size) ---------- */
-/* The wallet view's hero, centred the way the old ticket card was: it reuses the QR tile
-   and status line below, and the card's own flex layout and gaps */
-.tickets__hero {
+/* ---------- Tickets hero (the selected claim as a cloakroom tag) ---------- */
+/* The wallet view's hero, restyled as a coat-check tag — the page's only light surface
+   inside the dark card, so it reads at a dim venue counter. Cream paper with a punched
+   hole and string, a big tag number, the QR tile and a rotated rubber-stamp status:
+   same children and ids as the plain hero, only the look inverts (dark inks on
+   var(--bg) instead of cream on var(--surface)). A flex column like the old ticket
+   card, so every child shrinks to its content and centres; the rhythm is per-child
+   margins because .card zeroes them and its gap never reaches inside the hero. */
+.tag--hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     align-items: center;
+    padding: 20px 16px 18px;
+    background: var(--bg);
+    color: var(--basic);
+    border-radius: 18px 18px 18px 6px; /* one sharp corner: the tag's cut */
     text-align: center;
 }
 
-.tickets__hero-item {
+/* the punched hole: dark like the card seen through the paper, with a pressed-in rim */
+.tag__hole {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 1px 2px rgba(23, 26, 34, .3);
+}
+
+/* a short string out of the hole, gold like the card's trims — the stroke lives in CSS,
+   because CSS variables don't resolve inside SVG presentation attributes */
+.tag__string {
+    position: absolute;
+    top: -12px;
+    left: -6px;
+    transform: rotate(-8deg);
+    stroke: var(--details);
+}
+
+/* the big tag number — decorative (aria-hidden in the markup), the QR is the identifier */
+.tag--hero .tag__no {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 2rem;
     font-weight: 800;
-    color: var(--details);
+    line-height: 1;
+    letter-spacing: .02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--details-ink);
+}
+
+.tag--hero .tag__item {
+    margin: 4px 0 0;
+    font-weight: 700;
+    font-size: .95rem;
     overflow-wrap: anywhere;
+}
+
+/* the QR tile as the tag's stamp: the white tile needs an edge on cream, and a smaller
+   code — the 320px render (app.js QR_SIZE) stays sharp at 140 CSS px */
+.tag--hero .ticket__qr {
+    margin-top: 10px;
+    border: 1px solid rgba(23, 26, 34, .1);
+}
+
+.tag--hero .ticket__qr img {
+    width: 140px;
+    height: 140px;
+}
+
+/* cream on cream would vanish — the tag's texts get dark inks instead */
+.tag--hero .lead {
+    margin-top: 12px;
+    color: rgba(23, 26, 34, .75);
+}
+
+.tag--hero .offer {
+    margin-top: 2px;
+    color: var(--details-ink);
+}
+
+/* the rubber stamp: the status short and stamped — a heavy border, tracked caps and a
+   slight rotation; the status modifier classes below tint it, and the sentence right
+   under it carries the meaning, so the tint is never the only signal */
+.tag--hero .tag__stamp {
+    display: inline-block;
+    margin: 10px 0 0;
+    padding: 4px 10px;
+    border: 2px solid currentColor;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: .78rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    transform: rotate(-5deg);
+}
+
+.tag--hero .ticket__status {
+    margin-top: 4px;
+    font-size: .8rem;
+    color: rgba(23, 26, 34, .75);
+}
+
+/* stamp inks, one per status — the dark rows' palette translated to read on the cream
+   tag (the chips' dots below carry the same colors) */
+.tag__stamp--pending {
+    color: rgba(23, 26, 34, .45);
+}
+
+.tag__stamp--stored {
+    color: var(--details-ink);
+}
+
+.tag__stamp--collected {
+    color: #3f7a4d;
+}
+
+.tag__stamp--unclaimed {
+    color: #c25443;
+}
+
+.tag__stamp--gone {
+    color: rgba(23, 26, 34, .35);
 }
 
 .ticket__qr {
@@ -508,96 +625,98 @@ textarea {
     background: rgba(214, 183, 122, .15);
 }
 
-/* ---------- Tickets rows (the view's collapsed claims) ---------- */
-.tickets__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+/* ---------- Tickets rail (the view's other claims as tag chips) ---------- */
+/* The collapsed claims hang off a rail of small tags: a hole, the claim's number, a
+   status dot and the note — cream on the dark card like the hero, wrapped and centred.
+   Tapping a chip swaps its claim into the hero. */
+.tag-rail {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
 }
 
-/* a collapsed claim is one big button: item title left, status dot + short label + time
-   right — the whole thing swaps that claim into the hero. overflow-wrap: anywhere keeps
-   long notes shrinkable at any width. */
-.tickets__row {
+.tag--chip {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    padding: 12px 14px;
-    background: var(--basic);
-    border: 1.5px solid rgba(244, 241, 234, .14);
-    border-radius: 14px;
-    color: var(--bg);
-    text-align: left;
-    cursor: pointer;
-    transition: border-color .2s, background .2s;
-}
-
-.tickets__row:hover {
-    border-color: rgba(214, 183, 122, .6);
-    background: rgba(214, 183, 122, .08);
-}
-
-.tickets__row-title {
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 12px;
+    background: var(--bg);
+    color: var(--basic);
+    border: 0;
+    border-radius: 10px 10px 10px 3px; /* the tag's cut, like the hero's */
     font-weight: 700;
-    font-size: .95rem;
-    overflow-wrap: anywhere;
+    font-size: .8rem;
+    cursor: pointer;
+    transition: box-shadow .2s, transform .1s;
 }
 
-/* status + time stacked, right-aligned — the same gold the hero's status line shows */
-.tickets__row-status {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    font-size: .75rem;
-    font-weight: 600;
-    color: var(--details);
-}
-
-.tickets__row-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.tickets__row-dot {
-    width: 6px;
-    height: 6px;
+/* the chip's hole, a flex item like the number and note — punched to the card's color */
+.tag--chip::before {
+    content: "";
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
+    background: var(--surface);
     flex: none;
 }
 
-.tickets__row-time {
-    font-weight: 400; /* else it inherits the label's 600 */
-    font-size: .7rem;
-    color: rgba(244, 241, 234, .45);
+/* the chip is 40px high — stretch the touch target past 44px without changing the
+   look (::before is taken by the hole) */
+.tag--chip::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
 }
 
-/* one dot color per status: pending is dim, stored gold, collected green, unclaimed
-   salmon (the form error's color), gone barely there */
-.tickets__row--pending .tickets__row-dot {
-    background: rgba(244, 241, 234, .4);
+/* a lift plus a gold ring — on the dark card the shadow alone wouldn't show */
+.tag--chip:hover {
+    box-shadow: 0 4px 14px rgba(23, 26, 34, .3), 0 0 0 1.5px rgba(214, 183, 122, .5);
 }
 
-.tickets__row--stored .tickets__row-dot {
-    background: var(--details);
+.tag--chip:active {
+    transform: scale(.97);
 }
 
-.tickets__row--collected .tickets__row-dot {
-    background: var(--ok);
+.tag__chip-no {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    color: var(--details-ink);
 }
 
-.tickets__row--unclaimed .tickets__row-dot {
-    background: #ff9b8a;
+.tag__chip-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
 }
 
-.tickets__row--gone .tickets__row-dot {
-    background: rgba(244, 241, 234, .25);
+.tag__chip-title {
+    overflow-wrap: anywhere;
+}
+
+/* chip dot inks, one per status — the same per-status colors as the hero stamp's, read
+   on cream; the chip's aria-label spells the status out, so the color is never alone */
+.tag--chip--pending .tag__chip-dot {
+    background: rgba(23, 26, 34, .45);
+}
+
+.tag--chip--stored .tag__chip-dot {
+    background: var(--details-ink);
+}
+
+.tag--chip--collected .tag__chip-dot {
+    background: #3f7a4d;
+}
+
+.tag--chip--unclaimed .tag__chip-dot {
+    background: #c25443;
+}
+
+.tag--chip--gone .tag__chip-dot {
+    background: rgba(23, 26, 34, .35);
 }
 
 /* ---------- Loading screen ---------- */
@@ -662,7 +781,7 @@ textarea {
     .landing,
     .seg__btn,
     .tickets-btn,
-    .tickets__row,
+    .tag--chip,
     .input-form,
     .submit-btn {
         transition: none;
