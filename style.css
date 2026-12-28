@@ -4,6 +4,7 @@
     --details: #d6b77a;
     --bg: #f4f1ea;
     --surface: #232733;
+    --ok: #7fb98a;
 
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -190,10 +191,75 @@ textarea {
     inset: -10px 0;
 }
 
+/* ---------- Tickets nav button (header) ---------- */
+/* A compact pill grouped with the language toggle: margin-left:auto overrides the
+   header's space-between centring, so the brand stays left and the two actions share
+   the right side. Same 32px height as .seg--lang, same stretched touch target trick. */
+.tickets-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    min-height: 32px;
+    padding: 4px 12px;
+    background: transparent;
+    border: 1.5px solid rgba(214, 183, 122, .5);
+    border-radius: 999px;
+    color: var(--details);
+    font-weight: 700;
+    font-size: .75rem;
+    line-height: 1rem;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+
+.tickets-btn:hover {
+    background: rgba(214, 183, 122, .15);
+}
+
+/* the pill is 32px high — stretch the touch target to 44px like .seg--lang does */
+.tickets-btn::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+}
+
+.tickets-btn__icon {
+    flex: none;
+}
+
+.tickets-btn__badge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    display: grid;
+    place-items: center;
+    background: var(--details);
+    color: var(--basic);
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* icon-only while the header is tight: the badge carries the count, the aria-label the name */
+.tickets-btn__label {
+    display: none;
+}
+
+@media (min-width: 480px) {
+    .tickets-btn__label {
+        display: inline;
+    }
+}
+
 /* keyboard focus: a gold ring with a gap — reads on the dark pill and on the gold buttons */
 .seg__btn:focus-visible,
 .submit-btn:focus-visible,
-.ticket__again:focus-visible {
+.ticket__again:focus-visible,
+.tickets-btn:focus-visible,
+.tickets__row:focus-visible {
     outline: 2px solid rgba(214, 183, 122, .6);
     outline-offset: 2px;
 }
@@ -201,7 +267,9 @@ textarea {
 /* rapid taps on toggles and buttons shouldn't select their own labels */
 .seg,
 .submit-btn,
-.ticket__again {
+.ticket__again,
+.tickets-btn,
+.tickets__row {
     user-select: none;
 }
 
@@ -279,7 +347,7 @@ textarea {
     color: rgba(244, 241, 234, .72);
 }
 
-/* the venue's offer text (event.offerText), on the form and on the ticket */
+/* the venue's offer text (event.offerText), on the form and on the tickets hero */
 .offer {
     font-size: .9rem;
     font-style: italic;
@@ -386,10 +454,20 @@ textarea {
     color: rgba(244, 241, 234, .55);
 }
 
-/* ---------- Ticket (after submit) ---------- */
-.ticket {
+/* ---------- Tickets hero (the selected claim, full size) ---------- */
+/* The wallet view's hero, centred the way the old ticket card was: it reuses the QR tile
+   and status line below, and the card's own flex layout and gaps */
+.tickets__hero {
     align-items: center;
     text-align: center;
+}
+
+.tickets__hero-item {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--details);
+    overflow-wrap: anywhere;
 }
 
 .ticket__qr {
@@ -415,7 +493,7 @@ textarea {
     color: var(--details);
 }
 
-/* shown once polling has stopped: the way back to the form */
+/* the tickets view's bottom button: the way back to the form for another claim */
 .ticket__again {
     height: 48px;
     border: 1.5px solid var(--details);
@@ -428,6 +506,98 @@ textarea {
 
 .ticket__again:hover {
     background: rgba(214, 183, 122, .15);
+}
+
+/* ---------- Tickets rows (the view's collapsed claims) ---------- */
+.tickets__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* a collapsed claim is one big button: item title left, status dot + short label + time
+   right — the whole thing swaps that claim into the hero. overflow-wrap: anywhere keeps
+   long notes shrinkable at any width. */
+.tickets__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--basic);
+    border: 1.5px solid rgba(244, 241, 234, .14);
+    border-radius: 14px;
+    color: var(--bg);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+}
+
+.tickets__row:hover {
+    border-color: rgba(214, 183, 122, .6);
+    background: rgba(214, 183, 122, .08);
+}
+
+.tickets__row-title {
+    font-weight: 700;
+    font-size: .95rem;
+    overflow-wrap: anywhere;
+}
+
+/* status + time stacked, right-aligned — the same gold the hero's status line shows */
+.tickets__row-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--details);
+}
+
+.tickets__row-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tickets__row-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.tickets__row-time {
+    font-weight: 400; /* else it inherits the label's 600 */
+    font-size: .7rem;
+    color: rgba(244, 241, 234, .45);
+}
+
+/* one dot color per status: pending is dim, stored gold, collected green, unclaimed
+   salmon (the form error's color), gone barely there */
+.tickets__row--pending .tickets__row-dot {
+    background: rgba(244, 241, 234, .4);
+}
+
+.tickets__row--stored .tickets__row-dot {
+    background: var(--details);
+}
+
+.tickets__row--collected .tickets__row-dot {
+    background: var(--ok);
+}
+
+.tickets__row--unclaimed .tickets__row-dot {
+    background: #ff9b8a;
+}
+
+.tickets__row--gone .tickets__row-dot {
+    background: rgba(244, 241, 234, .25);
 }
 
 /* ---------- Loading screen ---------- */
@@ -491,6 +661,8 @@ textarea {
     .loader,
     .landing,
     .seg__btn,
+    .tickets-btn,
+    .tickets__row,
     .input-form,
     .submit-btn {
         transition: none;

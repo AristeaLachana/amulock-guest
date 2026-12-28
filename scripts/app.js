@@ -8,11 +8,17 @@ const qr = document.getElementById("qrcode");
 const submitBtn = document.getElementById("submit-btn");
 const venueNameEl = document.getElementById("venue-name");
 const formOfferEl = document.getElementById("form-offer");
-const ticketEl = document.getElementById("ticket");
-const ticketTitleEl = ticketEl.querySelector("h2");
 const ticketOfferEl = document.getElementById("ticket-offer");
 const ticketStatusEl = document.getElementById("ticket-status");
-const ticketAgainBtn = document.getElementById("ticket-again");
+const ticketsBtn = document.getElementById("tickets-btn");
+const ticketsCountEl = document.getElementById("tickets-count");
+const ticketsCardEl = document.getElementById("tickets-card");
+const ticketsTitleEl = ticketsCardEl.querySelector("h2");
+const ticketsHeroEl = document.getElementById("tickets-hero");
+const heroItemEl = document.getElementById("hero-item");
+const ticketsListEl = document.getElementById("tickets-list");
+const ticketsEmptyEl = document.getElementById("tickets-empty");
+const ticketsNewBtn = document.getElementById("tickets-new");
 
 let method = "phone";
 let lang = getStartLanguage();
@@ -20,6 +26,8 @@ let venueName = "";
 let offerText = ""; // the open event's offer text, e.g. "Show your claim at the bar for a free shot"
 let venueId = null; // UUID the claim is made against; null until the venue lookup succeeds
 let venueInfoPromise = null; // the in-flight/done venue lookup, shared by startup and submit
+let heroClaim = null; // the claim shown full-size as the tickets view's hero (null = none)
+let lastQrToken = ""; // guestToken the visible QR was generated for — regenerate only on change
 
 // Which language to start with: saved choice, else the phone's language, else English
 function getStartLanguage() {
@@ -104,10 +112,12 @@ function applyLanguage() {
     input.placeholder = method === "phone" ? t("placeholderMobile") : t("placeholderEmail");
     noteInput.placeholder = t("placeholderNote");
 
-    // The venue line and the claim status line are built by hand (no
-    // data-i18n), so refresh them here too
+    // The venue line, the claim status line, the tickets view and the nav badge are
+    // built by hand (no data-i18n), so refresh them here too
     renderVenue();
     renderClaimStatus();
+    renderTicketsView();
+    renderTicketsNav();
 
     // Highlight the active language button
     setSelected(langBtns, langBtns.find((b) => b.dataset.lang === lang));
@@ -214,26 +224,31 @@ function generateQR(guestToken) {
     if (img) img.alt = "";
 }
 
-// ---------- Ticket (after submit) ----------
-function showTicket(claim) {
-    // Generate the QR first: if the library is missing this throws while the
-    // form is still visible, so the submit handler can show the error there.
-    generateQR(claim.guestToken);
-    form.hidden = true;
-    ticketEl.hidden = false;
-    ticketTitleEl.focus(); // the form (and its focused button) is gone: announce what replaced it
-    startClaimPolling(claim);
+// ---------- Views (form / tickets) ----------
+// One card visible at a time. The focused card's h2 (tabindex="-1") announces the switch
+// to screen readers; the form keeps its own focus target (the input). Leaving the tickets
+// view stops the hero's poll and clears the status line — the rows are covered by the
+// view's one-shot refresh instead of a second polling loop.
+let view = "form";
+
+function showView(name) {
+    view = name;
+    renderTicketsNav(); // view changes count as nav updates too (e.g. a migrated claim)
+    if (name !== "tickets") {
+        stopClaimPolling();
+        claimStatus = "";
+        renderClaimStatus();
+    }
+    form.hidden = name !== "form";
+    ticketsCardEl.hidden = name !== "tickets";
+    if (name === "tickets") ticketsTitleEl.focus();
 }
 
-// The only way back from a final ticket ("collected", "no longer active"): nothing else
-// brings the form up again.
+// The way back to the form for another claim, from the tickets view's bottom button.
+// Nothing stored is cleared: the claims (and the nav badge) survive; only the fields
+// and errors reset.
 function resetToForm() {
-    stopClaimPolling();
-    claimStatus = "";
-    renderClaimStatus();
-    ticketAgainBtn.hidden = true;
-    ticketEl.hidden = true;
-    form.hidden = false;
+    showView("form");
     submitBtn.disabled = false;
     submitBtn.classList.remove("is-loading");
     input.value = "";
@@ -241,39 +256,94 @@ function resetToForm() {
     clearError();
     input.focus();
 }
-ticketAgainBtn.addEventListener("click", resetToForm);
+ticketsNewBtn.addEventListener("click", resetToForm);
+
+// ---------- Tickets nav button ----------
+// A counter for the tab's claims in the header: hidden at 0, else the count. Refreshed
+// from upsertClaim()/clearClaim() on storage changes and from showView() on view changes.
+function renderTicketsNav() {
+    const count = loadClaims().length;
+    ticketsCountEl.textContent = String(count);
+    ticketsBtn.hidden = count === 0;
+}
+ticketsBtn.addEventListener("click", () => showTickets());
 
 // ---------- Claim persistence ----------
-// The ticket is kept in sessionStorage so a reload or a restored tab brings it back instead
-// of making the guest register again (the API has no dedupe: that would be a second claim).
-// sessionStorage rather than localStorage so a new tab starts clean — a venue tablet that
-// opens the page afresh must not show the previous guest's ticket.
-const CLAIM_STORAGE_KEY = "amulock-claim";
+// Claims are kept in sessionStorage so a reload or a restored tab brings them back instead
+// of making the guest register again (the API has no dedupe: that would be a second
+// claim). One key holds every claim of the tab — { venueToken, claims: [...] } — because
+// a guest can register several items before the first one is collected. What the guest
+// typed (contact/note) is stored too: the API never echoes it back. The contact is kept
+// so the record is complete but is never displayed; the note titles the hero and rows.
+// sessionStorage rather than localStorage so a new tab starts clean —
+// a venue tablet that opens the page afresh must not show the previous guest's tickets.
+const CLAIM_STORAGE_KEY = "amulock-claims";
+const LEGACY_CLAIM_KEY = "amulock-claim"; // single-claim key of earlier releases
 
-function loadClaim() {
+function loadClaims() {
     try {
         const saved = JSON.parse(sessionStorage.getItem(CLAIM_STORAGE_KEY));
-        if (saved && saved.venueToken === VENUE_TOKEN && saved.guestToken) return saved;
+        if (saved && saved.venueToken === VENUE_TOKEN && Array.isArray(saved.claims)) {
+            return saved.claims.filter((claim) => claim && claim.guestToken);
+        }
     } catch (err) {}
-    return null;
-}
 
-function saveClaim(claim) {
+    // One-time migration: the old key held a single { venueToken, guestToken, status }
+    // record without contact/note/createdAt — carry it into the array shape so a reload
+    // mid-session doesn't drop a live claim (its row falls back to the generic item
+    // title, without a time). Only claimed
+    // for this venue — the venueToken check the old key's loader did, kept as-is.
+    let legacy = null;
     try {
-        sessionStorage.setItem(
-            CLAIM_STORAGE_KEY,
-            JSON.stringify({ venueToken: VENUE_TOKEN, guestToken: claim.guestToken, status: claim.status }),
-        );
+        legacy = JSON.parse(sessionStorage.getItem(LEGACY_CLAIM_KEY));
     } catch (err) {}
+    if (legacy && legacy.venueToken === VENUE_TOKEN && legacy.guestToken) {
+        const claims = [{ guestToken: legacy.guestToken, status: legacy.status || "pending" }];
+        writeClaims(claims);
+        try {
+            sessionStorage.removeItem(LEGACY_CLAIM_KEY);
+        } catch (err) {}
+        return claims;
+    }
+    return [];
 }
 
-function clearClaim() {
+function writeClaims(claims) {
     try {
-        sessionStorage.removeItem(CLAIM_STORAGE_KEY);
+        sessionStorage.setItem(CLAIM_STORAGE_KEY, JSON.stringify({ venueToken: VENUE_TOKEN, claims: claims }));
     } catch (err) {}
 }
 
-// ---------- Claim status (ticket screen) ----------
+// Newest last in storage; the view renders newest-first. Upsert by guestToken: a poll
+// only moves the status (what the guest typed stays), a fresh submit appends.
+function upsertClaim(claim) {
+    const claims = loadClaims();
+    const stored = claims.find((c) => c.guestToken === claim.guestToken);
+    if (stored) {
+        stored.status = claim.status;
+        if (!stored.createdAt && claim.createdAt) stored.createdAt = claim.createdAt;
+    } else {
+        claims.push({
+            guestToken: claim.guestToken,
+            status: claim.status,
+            createdAt: claim.createdAt || null,
+            contactType: claim.contactType || null,
+            contact: claim.contact || "",
+            note: claim.note || "",
+        });
+    }
+    writeClaims(claims);
+    renderTicketsNav();
+}
+
+// Removes a single claim — only ever called for "gone": the API deleted it, so keeping
+// it would offer a dead QR. collected/unclaimed stay in the view for the session.
+function clearClaim(guestToken) {
+    writeClaims(loadClaims().filter((c) => c.guestToken !== guestToken));
+    renderTicketsNav();
+}
+
+// ---------- Claim status (the tickets view's hero) ----------
 // GET /guest/claims/{guestToken} is polled so the guest sees drop-off and pickup happen.
 // collected/unclaimed (and a claim deleted on event close) are final. The next poll is only
 // scheduled once the previous one has answered, so requests never pile up, and nothing is
@@ -290,9 +360,21 @@ const CLAIM_STATUS_KEYS = {
     unclaimed: "claimUnclaimed",
     gone: "claimGone", // client-side only: the API answers 404 ClaimNotFoundError for a deleted claim
 };
+// The same statuses as the collapsed rows' short labels — the hero shows the full
+// claim* sentences above instead
+const CLAIM_PILL_KEYS = {
+    pending: "statusPending",
+    stored: "statusStored",
+    collected: "statusCollected",
+    unclaimed: "statusUnclaimed",
+    gone: "statusGone",
+};
 const FINAL_CLAIM_KEYS = ["claimCollected", "claimUnclaimed", "claimGone"];
+// The same three in the spellings stored on a saved claim (the API's statuses plus the
+// client-side "gone") — the view's refresh skips claims already in a terminal state
+const FINAL_STORED_STATUSES = ["collected", "unclaimed", "gone"];
 
-let claimStatus = ""; // dictionary key of the current status ("" before the ticket)
+let claimStatus = ""; // dictionary key of the current status ("" before the hero is shown)
 let polledClaim = null; // the claim being polled; null when polling is stopped
 let claimTimer = null; // the pending setTimeout; null when none is scheduled
 let pollInFlight = false;
@@ -302,19 +384,27 @@ function renderClaimStatus() {
     ticketStatusEl.textContent = claimStatus ? t(claimStatus) : "";
 }
 
-// `claim` is the API's claim object ({ guestToken, status }), remembered so the ticket survives a reload
+// `claim` is the API's claim object ({ guestToken, status }), remembered so the hero survives a reload
 function setClaimStatus(claim) {
     const key = CLAIM_STATUS_KEYS[claim.status];
     if (!key) console.warn("[claim] unknown status from API:", claim.status);
     claimStatus = key || "claimPending";
-    saveClaim(claim);
+    // the hero's object is a storage snapshot, not the stored record itself — keep its
+    // status in sync so a row tap / re-render always shows what the poll last saw
+    if (heroClaim && heroClaim.guestToken === claim.guestToken) heroClaim.status = claim.status;
+    upsertClaim(claim);
     renderClaimStatus();
 
     if (FINAL_CLAIM_KEYS.includes(claimStatus)) {
         stopClaimPolling();
-        if (claimStatus !== "claimUnclaimed") clearClaim(); // done or deleted: next visit starts at the form
+        // "gone" (deleted server-side) leaves storage too; collected/unclaimed stay —
+        // they are kept for the whole session. The hero stays either way and shows the
+        // final sentence; only the rows need re-rendering (the gone claim lost its row).
+        if (claimStatus === "claimGone") {
+            clearClaim(claim.guestToken);
+            renderTicketsView();
+        }
     }
-    ticketAgainBtn.hidden = polledClaim !== null; // offered once polling has stopped
 }
 
 function stopClaimPolling() {
@@ -328,7 +418,7 @@ function startClaimPolling(claim) {
     claimPollStartedAt = Date.now();
     polledClaim = claim;
     setClaimStatus(claim); // stopClaimPolling() inside if the status is already final
-    if (polledClaim) pollClaim(); // poll right away: a restored ticket may be stale
+    if (polledClaim) pollClaim(); // poll right away: a restored hero may be stale
 }
 
 async function pollClaim() {
@@ -359,10 +449,142 @@ document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
         clearTimeout(claimTimer);
         claimTimer = null;
-    } else if (polledClaim && !claimTimer) {
-        pollClaim(); // back in view: refresh now, then continue
+    } else if (view === "tickets") {
+        refreshNonFinalClaims(); // the rows' one-shot catch-up, repeated on return
+        if (polledClaim && !claimTimer) pollClaim(); // back in view: refresh now, then continue
     }
 });
+
+// ---------- Tickets view (wallet: the selected claim as hero, the rest as rows) ----------
+// One combined view instead of a separate ticket screen and list. The hero claim renders
+// full-size (item title, QR, ticketText line, offer, long status sentence) and is the
+// claim being polled; every other claim collapses into a row. Storage is newest-last —
+// the view reads it backwards — and the contact a guest typed is stored but never
+// displayed anywhere.
+function showTickets(claimToSelect) {
+    showView("tickets");
+    const claims = loadClaims();
+    heroClaim = claimToSelect || claims[claims.length - 1] || null; // default: the newest
+    renderTicketsView();
+    if (heroClaim) startClaimPolling(heroClaim); // polling follows the hero
+    refreshNonFinalClaims(); // one-shot catch-up when the view opens, not a polling loop
+}
+
+function renderTicketsView() {
+    const claims = loadClaims();
+    ticketsHeroEl.hidden = !heroClaim;
+    ticketsEmptyEl.hidden = !!(heroClaim || claims.length); // defensive: the nav button hides at 0
+
+    if (heroClaim) {
+        heroItemEl.textContent = heroClaim.note || t("itemFallback");
+        // the QR only regenerates when the hero claim changes — never on plain
+        // re-renders or language switches (the code itself never changes)
+        if (heroClaim.guestToken !== lastQrToken) {
+            generateQR(heroClaim.guestToken);
+            lastQrToken = heroClaim.guestToken;
+        }
+        renderClaimStatus();
+    }
+
+    // rows: every claim but the hero, newest first; only the ul is rebuilt — the hero
+    // markup is static so its QR element survives
+    ticketsListEl.innerHTML = "";
+    [...claims].reverse().forEach((claim) => {
+        if (heroClaim && claim.guestToken === heroClaim.guestToken) return;
+        ticketsListEl.appendChild(ticketRowEl(claim));
+    });
+}
+
+// 21:42 in the guest's language — no date, the tickets are all from tonight
+function formatClaimTime(createdAt) {
+    if (!createdAt) return "";
+    const date = new Date(createdAt);
+    if (isNaN(date)) return "";
+    return date.toLocaleTimeString(lang === "el" ? "el-GR" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+// A collapsed claim: the item's note as title on the left, a status dot + short label +
+// time on the right. Tapping swaps that claim into the hero and moves polling with it.
+// Migrated records (the old single-claim key) have no note — they fall back to the
+// generic item title.
+function ticketRowEl(claim) {
+    const statusKey = CLAIM_PILL_KEYS[claim.status] || "statusPending";
+    const labelText = t(statusKey);
+    const time = formatClaimTime(claim.createdAt);
+
+    const li = document.createElement("li");
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "tickets__row tickets__row--" + (claim.status || "pending");
+
+    const title = document.createElement("span");
+    title.className = "tickets__row-title";
+    title.textContent = claim.note || t("itemFallback");
+
+    const label = document.createElement("span");
+    label.className = "tickets__row-label";
+    const dot = document.createElement("span");
+    dot.className = "tickets__row-dot";
+    dot.setAttribute("aria-hidden", "true"); // the color is decorative; the label text carries the meaning
+    label.appendChild(dot);
+    label.appendChild(document.createTextNode(labelText));
+
+    const status = document.createElement("span");
+    status.className = "tickets__row-status";
+    status.appendChild(label);
+    if (time) {
+        const timeEl = document.createElement("span");
+        timeEl.className = "tickets__row-time";
+        timeEl.textContent = time; // renders under the label
+        status.appendChild(timeEl);
+    }
+
+    row.appendChild(title);
+    row.appendChild(status);
+
+    // "black bag, Stored, 21:58" — one sentence instead of a row of loose spans
+    row.setAttribute("aria-label", [title.textContent, labelText, time].filter(Boolean).join(", "));
+
+    row.addEventListener("click", () => {
+        heroClaim = claim;
+        renderTicketsView();
+        startClaimPolling(claim);
+        heroItemEl.focus();
+    });
+    li.appendChild(row);
+    return li;
+}
+
+// One-shot refresh of every non-final claim: sequential getClaim calls that update the
+// stored status, drop "gone" claims (row + storage entry) and re-render as answers come
+// in. Runs when the tickets view opens and again on visibilitychange while it is open.
+// The hero is skipped — polling already owns it — so only the rows are refreshed here.
+let listRefreshInFlight = false;
+
+async function refreshNonFinalClaims() {
+    if (listRefreshInFlight || view !== "tickets") return;
+    listRefreshInFlight = true;
+    try {
+        for (const claim of loadClaims()) {
+            if (FINAL_STORED_STATUSES.includes(claim.status)) continue;
+            if (polledClaim && claim.guestToken === polledClaim.guestToken) continue; // the polled hero
+            if (view !== "tickets") break; // the guest moved on: stop poking the API
+            try {
+                const fresh = await getClaim(claim.guestToken);
+                upsertClaim({ guestToken: claim.guestToken, status: fresh.status });
+            } catch (err) {
+                // like the hero's poll: a deleted claim is "gone", a network blip waits
+                if (err instanceof ApiError && err.code === "ClaimNotFoundError") {
+                    clearClaim(claim.guestToken);
+                }
+            }
+            if (view === "tickets") renderTicketsView();
+        }
+        if (view === "tickets") renderTicketsView();
+    } finally {
+        listRefreshInFlight = false;
+    }
+}
 
 // ---------- Venue line + offer text ----------
 function renderVenue() {
@@ -398,8 +620,24 @@ form.addEventListener("submit", async (e) => {
 
         const result = await sendContact(method, value, venueId, note);
         if (!result.guestToken) throw new Error("No guestToken in response");
-        saveClaim(result); // the claim exists on the server from here on: remember it before the QR can throw
-        showTicket(result);
+        // the claim exists on the server from here on: remember it before the QR can
+        // throw, together with what the guest typed — the API never echoes contact/note
+        upsertClaim({
+            guestToken: result.guestToken,
+            status: result.status || "pending",
+            createdAt: result.createdAt,
+            contactType: method,
+            contact: value,
+            note: note,
+        });
+        showTickets({
+            guestToken: result.guestToken,
+            status: result.status || "pending",
+            createdAt: result.createdAt,
+            contactType: method,
+            contact: value,
+            note: note,
+        }); // the new claim becomes the hero
     } catch (err) {
         console.error("Submit failed:", err);
         // a 422 from the API is about the contact it was asked to store (ContactInput validates it)
@@ -438,10 +676,11 @@ if (!VENUE_TOKEN) {
     showError("errorVenueNotFound");
     submitBtn.disabled = true;
 } else {
-    // a ticket kept for this tab comes back as it was (reload, restored tab). The venue
-    // lookup still runs: the offer text lives on the ticket too.
-    const saved = loadClaim();
-    if (saved) showTicket({ guestToken: saved.guestToken, status: saved.status || "pending" });
+    // tickets kept for this tab come back as they were (reload, restored tab): the tickets
+    // view opens with the newest claim as its hero, whatever its status. The venue lookup
+    // still runs: the offer text lives on the hero too.
+    const claims = loadClaims(); // also runs the one-time migration from the old single-claim key
+    if (claims.length) showTickets();
     ensureVenueInfo().catch((err) => {
         console.error("Could not load venue info:", err);
         showError(messageFor(err));
