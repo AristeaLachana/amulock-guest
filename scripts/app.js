@@ -16,6 +16,8 @@ const ticketsCardEl = document.getElementById("tickets-card");
 const ticketsTitleEl = ticketsCardEl.querySelector("h2");
 const ticketsHeroEl = document.getElementById("tickets-hero");
 const heroItemEl = document.getElementById("hero-item");
+const heroNoEl = document.getElementById("hero-no");
+const heroStampEl = document.getElementById("hero-stamp");
 const ticketsListEl = document.getElementById("tickets-list");
 const ticketsEmptyEl = document.getElementById("tickets-empty");
 const ticketsNewBtn = document.getElementById("tickets-new");
@@ -227,7 +229,7 @@ function generateQR(guestToken) {
 // ---------- Views (form / tickets) ----------
 // One card visible at a time. The focused card's h2 (tabindex="-1") announces the switch
 // to screen readers; the form keeps its own focus target (the input). Leaving the tickets
-// view stops the hero's poll and clears the status line — the rows are covered by the
+// view stops the hero's poll and clears the status line — the chips are covered by the
 // view's one-shot refresh instead of a second polling loop.
 let view = "form";
 
@@ -369,6 +371,11 @@ const CLAIM_PILL_KEYS = {
     unclaimed: "statusUnclaimed",
     gone: "statusGone",
 };
+// The sentence keys mapped back to their statuses — the hero stamp renders from
+// claimStatus like the sentence does, so it needs the status spelling back
+const CLAIM_STATUS_FROM_KEY = Object.fromEntries(
+    Object.entries(CLAIM_STATUS_KEYS).map(([status, key]) => [key, status])
+);
 const FINAL_CLAIM_KEYS = ["claimCollected", "claimUnclaimed", "claimGone"];
 // The same three in the spellings stored on a saved claim (the API's statuses plus the
 // client-side "gone") — the view's refresh skips claims already in a terminal state
@@ -380,8 +387,16 @@ let claimTimer = null; // the pending setTimeout; null when none is scheduled
 let pollInFlight = false;
 let claimPollStartedAt = 0;
 
+// The hero's two status surfaces: the long sentence and the rotated stamp both re-render
+// from claimStatus, so a poll's transition restyles the stamp the moment it happens.
 function renderClaimStatus() {
     ticketStatusEl.textContent = claimStatus ? t(claimStatus) : "";
+
+    // the stamp: the same status, short and stamped — its class carries the status,
+    // its label the status* text (both empty until the hero has one)
+    const status = CLAIM_STATUS_FROM_KEY[claimStatus];
+    heroStampEl.textContent = status ? t(CLAIM_PILL_KEYS[status]) : "";
+    heroStampEl.className = "tag__stamp" + (status ? " tag__stamp--" + status : "");
 }
 
 // `claim` is the API's claim object ({ guestToken, status }), remembered so the hero survives a reload
@@ -399,7 +414,7 @@ function setClaimStatus(claim) {
         stopClaimPolling();
         // "gone" (deleted server-side) leaves storage too; collected/unclaimed stay —
         // they are kept for the whole session. The hero stays either way and shows the
-        // final sentence; only the rows need re-rendering (the gone claim lost its row).
+        // final sentence; only the rail needs re-rendering (the gone claim lost its chip).
         if (claimStatus === "claimGone") {
             clearClaim(claim.guestToken);
             renderTicketsView();
@@ -450,17 +465,17 @@ document.addEventListener("visibilitychange", () => {
         clearTimeout(claimTimer);
         claimTimer = null;
     } else if (view === "tickets") {
-        refreshNonFinalClaims(); // the rows' one-shot catch-up, repeated on return
+        refreshNonFinalClaims(); // the chips' one-shot catch-up, repeated on return
         if (polledClaim && !claimTimer) pollClaim(); // back in view: refresh now, then continue
     }
 });
 
-// ---------- Tickets view (wallet: the selected claim as hero, the rest as rows) ----------
-// One combined view instead of a separate ticket screen and list. The hero claim renders
-// full-size (item title, QR, ticketText line, offer, long status sentence) and is the
-// claim being polled; every other claim collapses into a row. Storage is newest-last —
-// the view reads it backwards — and the contact a guest typed is stored but never
-// displayed anywhere.
+// ---------- Tickets view (wallet: the selected claim as the hero tag, the rest as chips) ----------
+// One combined view instead of a separate ticket screen and list. The hero renders as a
+// cloakroom tag — the claim full-size (№, item title, QR, ticketText line, offer, stamp
+// + long status sentence) — and is the claim being polled; every other claim hangs off
+// the tag rail as a chip. Storage is newest-last — the view reads it backwards — and
+// the contact a guest typed is stored but never displayed anywhere.
 function showTickets(claimToSelect) {
     showView("tickets");
     const claims = loadClaims();
@@ -477,6 +492,11 @@ function renderTicketsView() {
 
     if (heroClaim) {
         heroItemEl.textContent = heroClaim.note || t("itemFallback");
+        // the tag number: the claim's place in registration order (storage is
+        // oldest-first) — purely cosmetic, the QR stays the real identifier. A gone
+        // hero has left storage and loses its number along with its chip.
+        const heroNo = claims.findIndex((c) => c.guestToken === heroClaim.guestToken) + 1;
+        heroNoEl.textContent = heroNo > 0 ? "№ " + heroNo : "";
         // the QR only regenerates when the hero claim changes — never on plain
         // re-renders or language switches (the code itself never changes)
         if (heroClaim.guestToken !== lastQrToken) {
@@ -486,13 +506,14 @@ function renderTicketsView() {
         renderClaimStatus();
     }
 
-    // rows: every claim but the hero, newest first; only the ul is rebuilt — the hero
-    // markup is static so its QR element survives
+    // the rail: every claim but the hero, newest first, each chip keeping its
+    // registration number (№ = place in storage order). Only the rail is rebuilt — the
+    // hero markup is static so its QR element survives
     ticketsListEl.innerHTML = "";
-    [...claims].reverse().forEach((claim) => {
-        if (heroClaim && claim.guestToken === heroClaim.guestToken) return;
-        ticketsListEl.appendChild(ticketRowEl(claim));
-    });
+    for (let i = claims.length - 1; i >= 0; i--) {
+        if (heroClaim && claims[i].guestToken === heroClaim.guestToken) continue;
+        ticketsListEl.appendChild(ticketChipEl(claims[i], i + 1));
+    }
 }
 
 // 21:42 in the guest's language — no date, the tickets are all from tonight
@@ -503,62 +524,50 @@ function formatClaimTime(createdAt) {
     return date.toLocaleTimeString(lang === "el" ? "el-GR" : "en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-// A collapsed claim: the item's note as title on the left, a status dot + short label +
-// time on the right. Tapping swaps that claim into the hero and moves polling with it.
-// Migrated records (the old single-claim key) have no note — they fall back to the
-// generic item title.
-function ticketRowEl(claim) {
+// A small hanging tag for a collapsed claim: the number, a status dot and the note.
+// Tapping swaps that claim into the hero and moves polling with it. Migrated records
+// (the old single-claim key) have no note — they fall back to the generic item title.
+function ticketChipEl(claim, number) {
     const statusKey = CLAIM_PILL_KEYS[claim.status] || "statusPending";
     const labelText = t(statusKey);
     const time = formatClaimTime(claim.createdAt);
 
-    const li = document.createElement("li");
-    const row = document.createElement("button");
-    row.type = "button";
-    row.className = "tickets__row tickets__row--" + (claim.status || "pending");
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "tag tag--chip tag--chip--" + (claim.status || "pending");
+
+    const no = document.createElement("span");
+    no.className = "tag__chip-no";
+    no.textContent = number; // plain digits — the aria-label spells it out with the rest
+
+    const dot = document.createElement("span");
+    dot.className = "tag__chip-dot";
+    dot.setAttribute("aria-hidden", "true"); // the color is decorative; the label text carries the meaning
 
     const title = document.createElement("span");
-    title.className = "tickets__row-title";
+    title.className = "tag__chip-title";
     title.textContent = claim.note || t("itemFallback");
 
-    const label = document.createElement("span");
-    label.className = "tickets__row-label";
-    const dot = document.createElement("span");
-    dot.className = "tickets__row-dot";
-    dot.setAttribute("aria-hidden", "true"); // the color is decorative; the label text carries the meaning
-    label.appendChild(dot);
-    label.appendChild(document.createTextNode(labelText));
+    chip.appendChild(no);
+    chip.appendChild(dot);
+    chip.appendChild(title);
 
-    const status = document.createElement("span");
-    status.className = "tickets__row-status";
-    status.appendChild(label);
-    if (time) {
-        const timeEl = document.createElement("span");
-        timeEl.className = "tickets__row-time";
-        timeEl.textContent = time; // renders under the label
-        status.appendChild(timeEl);
-    }
+    // "3, black bag, Stored, 21:58" — one sentence instead of a row of loose spans
+    chip.setAttribute("aria-label", [number, title.textContent, labelText, time].filter(Boolean).join(", "));
 
-    row.appendChild(title);
-    row.appendChild(status);
-
-    // "black bag, Stored, 21:58" — one sentence instead of a row of loose spans
-    row.setAttribute("aria-label", [title.textContent, labelText, time].filter(Boolean).join(", "));
-
-    row.addEventListener("click", () => {
+    chip.addEventListener("click", () => {
         heroClaim = claim;
         renderTicketsView();
         startClaimPolling(claim);
         heroItemEl.focus();
     });
-    li.appendChild(row);
-    return li;
+    return chip;
 }
 
 // One-shot refresh of every non-final claim: sequential getClaim calls that update the
-// stored status, drop "gone" claims (row + storage entry) and re-render as answers come
+// stored status, drop "gone" claims (chip + storage entry) and re-render as answers come
 // in. Runs when the tickets view opens and again on visibilitychange while it is open.
-// The hero is skipped — polling already owns it — so only the rows are refreshed here.
+// The hero is skipped — polling already owns it — so only the chips are refreshed here.
 let listRefreshInFlight = false;
 
 async function refreshNonFinalClaims() {
