@@ -4,8 +4,18 @@
     --details: #d6b77a;
     --bg: #f4f1ea;
     --surface: #232733;
-    --ok: #7fb98a;
-    --details-ink: #866829; /* the gold as an ink readable on cream (4.6:1 on var(--bg)) — the claim tag's stamps and accents */
+    --details-ink: #866829; /* the gold as an ink readable on cream (4.6:1 on var(--bg)) and on the white sheet (~4.9:1) — the claim tag's stamps and accents, and the gold-as-text on the light card (venue name, offer) */
+    --success: #7fb98a; /* the emerald of the fresh-submit banner's wash (the rgba(127, 185, 138, …) tints below) — the banner's text is ink and its icon the collected green; the repurposed, previously unused --ok */
+    /* one ink per claim status — the shared palette of the hero stamp and the chip
+       dots (same values as before: collected stays green), all reading on the
+       claim tags' cream paper. */
+    --status-pending: rgba(23, 26, 34, .45);
+    --status-stored: var(--details-ink);
+    --status-collected: #3f7a4d;
+    --status-unclaimed: #c25443;
+    --status-gone: rgba(23, 26, 34, .35);
+
+    --font-display: "Noto Serif Display", Georgia, serif; /* the venue console's masthead face — the venue name and the tag hero's note title only */
 
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -31,6 +41,30 @@
     font-weight: 500 800;
     font-display: swap;
     src: url("/fonts/manrope-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- Noto Serif Display (self-hosted, OFL — fonts/OFL-NotoSerifDisplay.txt) ---------- */
+/* The venue console's masthead face, weight 700 only, borrowed for the guest page's
+   venue identity: the venue name and the tag hero's note title. Everything the app
+   says in its own voice (titles, buttons, labels) stays Manrope. The same two subsets
+   as Manrope with the same unicode-range values, so both families fetch from /fonts/
+   together, a file only when its characters are used. */
+@font-face {
+    font-family: "Noto Serif Display";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/noto-serif-display-greek.woff2") format("woff2");
+    unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+    font-family: "Noto Serif Display";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/noto-serif-display-latin.woff2") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -87,8 +121,16 @@ textarea {
 }
 
 /* ---------- Header: the venue landing's topbar (a slim 64px bar) ---------- */
+/* The venue navbar look — dark chrome by design there too: translucent ink, blurred,
+   stuck to the top (z-40, under the loader's 100 and the noscript layer's 200) with
+   the gold hairline. */
 .header {
-    background: var(--basic);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(23, 26, 34, .95);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid rgba(214, 183, 122, .25);
     user-select: none;
 }
@@ -113,24 +155,48 @@ textarea {
     }
 }
 
-/* 32px mark, 18px wide-tracked wordmark — at every width: the venue hides the name under
+/* 32px mark next to a stacked wordmark — at every width: the venue hides the name under
    640px only to make room for its CTA, and this bar has none */
 .brand {
     display: flex;
     align-items: center;
     gap: 12px;
+    min-width: 0; /* let the lockup shrink (see .brand__subtitle) instead of pushing the bar's right side off */
 }
 
 .brand__mark {
+    flex: none;
     height: 32px;
     width: auto;
+}
+
+/* the wordmark over its role line, stacked like the console chrome's brand lockup
+   (the venue navbar's "Amulock" / "Venue console") */
+.brand__lockup {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .brand__name {
     font-size: 18px;
     font-weight: 800;
     letter-spacing: .025em;
+    line-height: 1.15;
     color: var(--details);
+}
+
+/* the role line under the wordmark — the venue AppShell's subtitle treatment: 12px
+   cream at 60%. Truncated (with min-width: 0 up the flex chain) so the tightest
+   bars — tickets pill visible on a 360px phone — ellipsize instead of overflowing */
+.brand__subtitle {
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: rgba(244, 241, 234, .6);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* ---------- Toggle (language, phone/email) ---------- */
@@ -255,7 +321,8 @@ textarea {
     }
 }
 
-/* keyboard focus: a gold ring with a gap — reads on the dark pill and on the gold buttons */
+/* keyboard focus: a gold ring with a gap — reads on the dark header pills, the gold
+   submit button and the light card */
 .seg__btn:focus-visible,
 .submit-btn:focus-visible,
 .ticket__again:focus-visible,
@@ -279,15 +346,44 @@ textarea {
     user-select: none;
 }
 
-/* Toggle inside the form */
+/* Toggle inside the form — the venue Segmented's paper look, scoped to .form so the
+   header's dark/gold language toggle keeps its chrome: an ink-washed track, dimmed
+   ink labels, and the selected method as a solid ink stamp. */
 .form .seg--method {
     width: 100%;
     margin-top: 4px;
-    background: var(--basic);
+    background: rgba(23, 26, 34, .10);
 }
 
 .form .seg--method .seg__btn {
     font-size: .9rem;
+    color: rgba(23, 26, 34, .6);
+}
+
+/* on the paper track the base gold/15 hover tint becomes a whisper of ink */
+.form .seg--method .seg__btn:hover {
+    background: rgba(23, 26, 34, .05);
+    color: var(--basic);
+}
+
+.form .seg--method .seg__btn.is-active,
+.form .seg--method .seg__btn.is-active:hover {
+    background: var(--basic);
+    color: var(--bg);
+}
+
+/* the method buttons carry lucide's phone/mail inline (the header's ticket icon is
+   lucide too) next to their label; the lang toggle stays text-only and the outer
+   .seg grid — one 1fr column per button, the 44px touch target — is untouched */
+.seg--method .seg__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.seg--method .seg__btn svg {
+    flex: none;
 }
 
 /* ---------- Card (form + ticket) ---------- */
@@ -303,11 +399,11 @@ textarea {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    background: var(--surface);
-    color: var(--bg);
-    border: 1px solid rgba(214, 183, 122, .18);
+    background: rgba(255, 255, 255, .6);
+    color: var(--basic);
+    border: 1px solid rgba(23, 26, 34, .12);
     border-radius: 24px;
-    box-shadow: 0 14px 34px rgba(23, 26, 34, .18);
+    box-shadow: 0 8px 24px rgba(23, 26, 34, .10);
     animation: card-in .5s ease both;
 }
 
@@ -341,23 +437,41 @@ textarea {
     letter-spacing: -.01em;
 }
 
+/* the venue console's PageHeader detail: a short gold rule under each card title.
+   A ::after (not a real element) rides inside the h2's block, so it adds no gap of
+   its own — a sibling rule would add two of the card's 16px gaps — and .card
+   h2:empty above already hides the whole block, rule included, until i18n fills
+   the title, so nothing flashes. */
+.card h2::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--details);
+    margin-top: 10px;
+}
+
+/* the venue's own line — its identity, so the masthead face (Noto Serif Display),
+   slightly larger than before to carry the serif's weight */
 .venue-name {
-    font-size: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
     font-weight: 700;
-    color: var(--details);
+    color: var(--details-ink);
 }
 
 .lead {
     font-size: .95rem;
     line-height: 1.55;
-    color: rgba(244, 241, 234, .72);
+    color: rgba(23, 26, 34, .72);
 }
 
 /* the venue's offer text (event.offerText), on the form and on the tickets hero */
 .offer {
     font-size: .9rem;
     font-style: italic;
-    color: var(--details);
+    color: var(--details-ink);
 }
 
 /* ---------- Input ---------- */
@@ -365,9 +479,9 @@ textarea {
     width: 100%;
     height: 54px;
     padding: 0 16px;
-    background: var(--basic);
-    color: var(--bg);
-    border: 1.5px solid rgba(244, 241, 234, .14);
+    background: rgba(255, 255, 255, .5);
+    color: var(--basic);
+    border: 1.5px solid rgba(23, 26, 34, .2);
     border-radius: 14px;
     font-size: 16px;
     /* below 16px, iPhones zoom the page when you tap the field */
@@ -375,7 +489,7 @@ textarea {
 }
 
 .input-form::placeholder {
-    color: rgba(244, 241, 234, .4);
+    color: rgba(23, 26, 34, .5);
 }
 
 /* .input-form is built for <input> (fixed height, no vertical padding) —
@@ -394,9 +508,57 @@ textarea {
     box-shadow: 0 0 0 4px rgba(214, 183, 122, .18);
 }
 
+/* ---------- Feedback banners (form error / fresh-submit success) ---------- */
+/* The venue console's banner shape on paper: a tinted wash with an icon and one line
+   of ink text. The icons are mask-painted, not markup: showError() writes
+   textContent and would wipe a child <svg>, so each banner paints lucide's icon in
+   ::before from a data-URI SVG mask, colored by currentColor — a text write can't
+   touch it. An empty banner still collapses via .card p:empty above. */
 .form-error {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 14px;
+    background: rgba(255, 155, 138, .15);
+    border: 1px solid rgba(255, 155, 138, .4);
+    border-radius: 14px;
+    color: var(--basic);
     font-size: .85rem;
-    color: #ff9b8a;
+}
+
+.form-error::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3e%3cpath d='M12 9v4'/%3e%3cpath d='M12 17h.01'/%3e%3c/svg%3e") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3e%3cpath d='M12 9v4'/%3e%3cpath d='M12 17h.01'/%3e%3c/svg%3e") center / contain no-repeat;
+}
+
+/* the tickets card's one-shot banner: the same shape with the emerald wash instead of
+   the salmon, ink text and an emerald check like the venue's SuccessBanner — app.js
+   shows it right after a fresh submit only */
+.ticket-registered {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 14px;
+    background: rgba(127, 185, 138, .14);
+    border: 1px solid rgba(127, 185, 138, .35);
+    border-radius: 14px;
+    color: var(--basic);
+    font-size: .85rem;
+}
+
+.ticket-registered::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background-color: #3f7a4d; /* the venue's SuccessBanner check: emerald icon, ink text */
+    -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M21.801 10A10 10 0 1 1 17 3.335'/%3e%3cpath d='m9 11 3 3L22 4'/%3e%3c/svg%3e") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M21.801 10A10 10 0 1 1 17 3.335'/%3e%3cpath d='m9 11 3 3L22 4'/%3e%3c/svg%3e") center / contain no-repeat;
 }
 
 /* ---------- Submit button ---------- */
@@ -457,17 +619,17 @@ textarea {
     font-size: .75rem;
     line-height: 1.5;
     text-align: center;
-    color: rgba(244, 241, 234, .55);
+    color: rgba(23, 26, 34, .55);
 }
 
 /* ---------- Tickets hero (the selected claim as a cloakroom tag) ---------- */
-/* The wallet view's hero, restyled as a coat-check tag — the page's only light surface
-   inside the dark card, so it reads at a dim venue counter. Cream paper with a punched
-   hole and string, a big tag number, the QR tile and a rotated rubber-stamp status:
-   same children and ids as the plain hero, only the look inverts (dark inks on
-   var(--bg) instead of cream on var(--surface)). A flex column like the old ticket
-   card, so every child shrinks to its content and centres; the rhythm is per-child
-   margins because .card zeroes them and its gap never reaches inside the hero. */
+/* The wallet view's hero, restyled as a coat-check tag: cream paper with a punched
+   hole and string, a big tag number, the QR tile and a rotated rubber-stamp status —
+   set off from the white sheet around it by an ink hairline and a soft shadow, so it
+   reads as paper on paper. Same children and ids as the plain hero, only the look
+   swaps (dark inks on var(--bg)). A flex column like the old ticket card, so every
+   child shrinks to its content and centres; the rhythm is per-child margins because
+   .card zeroes them and its gap never reaches inside the hero. */
 .tag--hero {
     position: relative;
     display: flex;
@@ -476,11 +638,13 @@ textarea {
     padding: 20px 16px 18px;
     background: var(--bg);
     color: var(--basic);
+    border: 1px solid rgba(23, 26, 34, .15);
     border-radius: 18px 18px 18px 6px; /* one sharp corner: the tag's cut */
+    box-shadow: 0 8px 24px rgba(23, 26, 34, .10);
     text-align: center;
 }
 
-/* the punched hole: dark like the card seen through the paper, with a pressed-in rim */
+/* the punched hole: the white sheet seen through the paper, with a pressed-in rim */
 .tag__hole {
     position: absolute;
     top: 12px;
@@ -488,12 +652,13 @@ textarea {
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: var(--surface);
+    background: #fff;
     box-shadow: inset 0 1px 2px rgba(23, 26, 34, .3);
 }
 
-/* a short string out of the hole, gold like the card's trims — the stroke lives in CSS,
-   because CSS variables don't resolve inside SVG presentation attributes */
+/* a short string out of the hole — gold as a stroke, fine on light surfaces — the
+   stroke lives in CSS, because CSS variables don't resolve inside SVG presentation
+   attributes */
 .tag__string {
     position: absolute;
     top: -12px;
@@ -515,6 +680,7 @@ textarea {
 
 .tag--hero .tag__item {
     margin: 4px 0 0;
+    font-family: var(--font-display); /* the tag's note title: the venue's masthead face, like the form's venue name */
     font-weight: 700;
     font-size: .95rem;
     overflow-wrap: anywhere;
@@ -532,7 +698,8 @@ textarea {
     height: 140px;
 }
 
-/* cream on cream would vanish — the tag's texts get dark inks instead */
+/* the tag's own dark inks — matching the base .lead/.offer that now sit on the white
+   sheet, kept so the tag stays self-contained */
 .tag--hero .lead {
     margin-top: 12px;
     color: rgba(23, 26, 34, .75);
@@ -565,26 +732,26 @@ textarea {
     color: rgba(23, 26, 34, .75);
 }
 
-/* stamp inks, one per status — the dark rows' palette translated to read on the cream
-   tag (the chips' dots below carry the same colors) */
+/* stamp inks, one per status — the per-status tokens in :root (the chips' dots below
+   read the same palette) */
 .tag__stamp--pending {
-    color: rgba(23, 26, 34, .45);
+    color: var(--status-pending);
 }
 
 .tag__stamp--stored {
-    color: var(--details-ink);
+    color: var(--status-stored);
 }
 
 .tag__stamp--collected {
-    color: #3f7a4d;
+    color: var(--status-collected);
 }
 
 .tag__stamp--unclaimed {
-    color: #c25443;
+    color: var(--status-unclaimed);
 }
 
 .tag__stamp--gone {
-    color: rgba(23, 26, 34, .35);
+    color: var(--status-gone);
 }
 
 .ticket__qr {
@@ -610,25 +777,26 @@ textarea {
     color: var(--details);
 }
 
-/* the tickets view's bottom button: the way back to the form for another claim */
+/* the tickets view's bottom button: the way back to the form for another claim —
+   the venue's outline variant: ink hairline on a white field, gold border on hover */
 .ticket__again {
     height: 48px;
-    border: 1.5px solid var(--details);
+    border: 1.5px solid rgba(23, 26, 34, .25);
     border-radius: 14px;
-    background: transparent;
-    color: var(--details);
+    background: rgba(255, 255, 255, .5);
+    color: var(--basic);
     font-weight: 700;
     cursor: pointer;
 }
 
 .ticket__again:hover {
-    background: rgba(214, 183, 122, .15);
+    border-color: var(--details);
 }
 
 /* ---------- Tickets rail (the view's other claims as tag chips) ---------- */
 /* The collapsed claims hang off a rail of small tags: a hole, the claim's number, a
-   status dot and the note — cream on the dark card like the hero, wrapped and centred.
-   Tapping a chip swaps its claim into the hero. */
+   status dot and the note — cream paper like the hero, edged with an ink hairline,
+   wrapped and centred. Tapping a chip swaps its claim into the hero. */
 .tag-rail {
     display: flex;
     flex-wrap: wrap;
@@ -645,7 +813,7 @@ textarea {
     padding: 6px 12px;
     background: var(--bg);
     color: var(--basic);
-    border: 0;
+    border: 1px solid rgba(23, 26, 34, .15);
     border-radius: 10px 10px 10px 3px; /* the tag's cut, like the hero's */
     font-weight: 700;
     font-size: .8rem;
@@ -653,13 +821,14 @@ textarea {
     transition: box-shadow .2s, transform .1s;
 }
 
-/* the chip's hole, a flex item like the number and note — punched to the card's color */
+/* the chip's hole, a flex item like the number and note — punched through to the
+   white sheet behind the paper */
 .tag--chip::before {
     content: "";
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--surface);
+    background: #fff;
     flex: none;
 }
 
@@ -671,7 +840,7 @@ textarea {
     inset: -4px;
 }
 
-/* a lift plus a gold ring — on the dark card the shadow alone wouldn't show */
+/* a lift plus a gold ring — the ring marks the cream paper against the white sheet */
 .tag--chip:hover {
     box-shadow: 0 4px 14px rgba(23, 26, 34, .3), 0 0 0 1.5px rgba(214, 183, 122, .5);
 }
@@ -697,26 +866,26 @@ textarea {
     overflow-wrap: anywhere;
 }
 
-/* chip dot inks, one per status — the same per-status colors as the hero stamp's, read
+/* chip dot inks, one per status — the same per-status tokens as the hero stamp's, read
    on cream; the chip's aria-label spells the status out, so the color is never alone */
 .tag--chip--pending .tag__chip-dot {
-    background: rgba(23, 26, 34, .45);
+    background: var(--status-pending);
 }
 
 .tag--chip--stored .tag__chip-dot {
-    background: var(--details-ink);
+    background: var(--status-stored);
 }
 
 .tag--chip--collected .tag__chip-dot {
-    background: #3f7a4d;
+    background: var(--status-collected);
 }
 
 .tag--chip--unclaimed .tag__chip-dot {
-    background: #c25443;
+    background: var(--status-unclaimed);
 }
 
 .tag--chip--gone .tag__chip-dot {
-    background: rgba(23, 26, 34, .35);
+    background: var(--status-gone);
 }
 
 /* ---------- Loading screen ---------- */

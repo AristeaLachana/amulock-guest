@@ -20,6 +20,7 @@ const heroNoEl = document.getElementById("hero-no");
 const heroStampEl = document.getElementById("hero-stamp");
 const ticketsListEl = document.getElementById("tickets-list");
 const ticketsEmptyEl = document.getElementById("tickets-empty");
+const ticketsRegisteredEl = document.getElementById("tickets-registered");
 const ticketsNewBtn = document.getElementById("tickets-new");
 
 let method = "phone";
@@ -30,6 +31,7 @@ let venueId = null; // UUID the claim is made against; null until the venue look
 let venueInfoPromise = null; // the in-flight/done venue lookup, shared by startup and submit
 let heroClaim = null; // the claim shown full-size as the tickets view's hero (null = none)
 let lastQrToken = ""; // guestToken the visible QR was generated for — regenerate only on change
+let announceRegistered = false; // one-shot: the tickets view's success banner is the fresh submit's news — re-entering the view retires it
 
 // Which language to start with: saved choice, else the phone's language, else English
 function getStartLanguage() {
@@ -477,6 +479,7 @@ document.addEventListener("visibilitychange", () => {
 // the tag rail as a chip. Storage is newest-last — the view reads it backwards — and
 // the contact a guest typed is stored but never displayed anywhere.
 function showTickets(claimToSelect) {
+    announceRegistered = false; // entering the view spends the banner's news — the submit path re-arms it after this call
     showView("tickets");
     const claims = loadClaims();
     heroClaim = claimToSelect || claims[claims.length - 1] || null; // default: the newest
@@ -489,6 +492,7 @@ function renderTicketsView() {
     const claims = loadClaims();
     ticketsHeroEl.hidden = !heroClaim;
     ticketsEmptyEl.hidden = !!(heroClaim || claims.length); // defensive: the nav button hides at 0
+    ticketsRegisteredEl.hidden = !announceRegistered; // renders keep the banner as it is — only the flag moves it
 
     if (heroClaim) {
         heroItemEl.textContent = heroClaim.note || t("itemFallback");
@@ -557,6 +561,7 @@ function ticketChipEl(claim, number) {
 
     chip.addEventListener("click", () => {
         heroClaim = claim;
+        announceRegistered = false; // a different claim's context: the banner retires here too
         renderTicketsView();
         startClaimPolling(claim);
         heroItemEl.focus();
@@ -647,6 +652,11 @@ form.addEventListener("submit", async (e) => {
             contact: value,
             note: note,
         }); // the new claim becomes the hero
+        // the one-shot success banner: showTickets' internal renders already ran (none
+        // follow for a single claim), so show it here; the flag keeps it across later
+        // re-renders (language switch, refresh) and every re-entry of the view hides it
+        announceRegistered = true;
+        ticketsRegisteredEl.hidden = false;
     } catch (err) {
         console.error("Submit failed:", err);
         // a 422 from the API is about the contact it was asked to store (ContactInput validates it)

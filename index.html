@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="/style.css">
     <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/manrope-greek.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/noto-serif-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/noto-serif-display-greek.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 
 <body>
@@ -32,7 +34,12 @@
                 <div class="header__inner">
                     <div class="brand">
                         <img src="/icons/logo-mark.png" alt="" class="brand__mark">
-                        <span class="brand__name">Amulock</span>
+                        <!-- the console chrome's lockup: wordmark over its role line
+                             ("Venue console" there, "Guest registration" here) -->
+                        <span class="brand__lockup">
+                            <span class="brand__name">Amulock</span>
+                            <span class="brand__subtitle" data-i18n="brandSubtitle">Καταχώρηση επισκέπτη</span>
+                        </span>
                     </div>
                     <!-- the tab's claims counter: app.js reveals it with the first claim and
                          keeps the badge in sync with storage (hidden attribute stays off-JS) -->
@@ -64,10 +71,30 @@
                     <p data-i18n="lead">Άφησε το κινητό ή το email σου και θα σε ειδοποιήσουμε αν ξεχάσεις κάτι.</p>
                     <p class="offer" id="form-offer"></p>
                     <div class="seg seg--method" role="radiogroup" aria-label="Τρόπος επικοινωνίας" data-i18n-aria="methodLabel">
-                        <button type="button" class="seg__btn is-active" role="radio" data-method="phone" aria-checked="true"
-                            data-i18n="mobile">Κινητό</button>
-                        <button type="button" class="seg__btn" role="radio" data-method="email" aria-checked="false" tabindex="-1"
-                            data-i18n="email">Email</button>
+                        <!-- lucide's phone/mail inlined like the header's ticket icon; each
+                             label sits in a span because applyLanguage() writes
+                             el.textContent, which would wipe a direct child svg -->
+                        <button type="button" class="seg__btn is-active" role="radio" data-method="phone"
+                            aria-checked="true">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                focusable="false">
+                                <path
+                                    d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384">
+                                </path>
+                            </svg>
+                            <span data-i18n="mobile">Κινητό</span>
+                        </button>
+                        <button type="button" class="seg__btn" role="radio" data-method="email" aria-checked="false"
+                            tabindex="-1">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                                focusable="false">
+                                <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path>
+                                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                            </svg>
+                            <span data-i18n="email">Email</span>
+                        </button>
                     </div>
                     <label class="sr-only" for="info" data-i18n="inputLabel"></label>
                     <input class="input-form" type="tel" id="info" name="info" inputmode="tel" autocomplete="tel" maxlength="254">
@@ -87,6 +114,11 @@
                      (only the rail is rebuilt). -->
                 <section class="card tickets" id="tickets-card" hidden>
                     <h2 data-i18n="ticketsTitle" tabindex="-1"></h2>
+                    <!-- the fresh submit's one-shot success banner: app.js shows it right
+                         after a successful submit and keeps it hidden on every other
+                         path (reload/restore, nav re-entry, chip taps) -->
+                    <p class="ticket-registered" id="tickets-registered" role="status" hidden
+                        data-i18n="ticketsRegistered"></p>
                     <!-- the cloakroom tag: the № is decorative (aria-hidden) — the QR stays
                          the real identifier; the stamp and the sentence below it fill in
                          as the claim's status changes -->

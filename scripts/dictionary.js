@@ -36,9 +36,11 @@ const TEXT = {
         ticketAgain: "Register another item",
         ticketsNavAria: "My tickets",
         ticketsTitle: "Your tickets",
+        ticketsRegistered: "Your ticket is registered!",
         ticketsEmpty: "No tickets yet.",
         langLabel: "Language",
         methodLabel: "Contact method",
+        brandSubtitle: "Guest registration",
         pageTitle: "Amulock - Guest registration",
     },
     el: {
@@ -76,9 +78,11 @@ const TEXT = {
         ticketAgain: "Καταχώρηση άλλου αντικειμένου",
         ticketsNavAria: "Τα εισητηριά μου",
         ticketsTitle: "Τα εισητηριά σου",
+        ticketsRegistered: "Το δελτίο σου καταχωρήθηκε!",
         ticketsEmpty: "Δεν υπάρχουν εισητήρια ακόμη.",
         langLabel: "Γλώσσα",
         methodLabel: "Τρόπος επικοινωνίας",
+        brandSubtitle: "Καταχώρηση επισκέπτη",
         pageTitle: "Amulock - Καταχώρηση επισκέπτη",
     },
 };
